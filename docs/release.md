@@ -17,6 +17,21 @@ El APK queda en `build/app/outputs/flutter-apk/app-release.apk`. La carpeta
 recursos y las bibliotecas; distribúyela completa. En Linux, descomprime el
 paquete y ejecuta `./astramusic` desde esa carpeta.
 
+## Menú de aplicaciones de Linux
+
+Para preparar el paquete, copia `linux/install.sh` a la raíz del bundle
+antes de comprimirlo. Después de extraer el tar.gz, ejecuta este comando
+desde la carpeta extraída:
+
+```bash
+./install.sh
+```
+
+El instalador copia el bundle a `${XDG_DATA_HOME:-$HOME/.local/share}/astramusic-install/bundle`
+y registra AstraMusic en el menú del usuario. Puedes mover la carpeta
+extraída después de instalar. Volver a ejecutar el instalador actualiza el
+bundle y reutiliza el mismo acceso. Los datos de la biblioteca se conservan.
+
 ## Firma de Android
 
 Genera una clave de publicación privada. `keytool` solicitará las contraseñas
