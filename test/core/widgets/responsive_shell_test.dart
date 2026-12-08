@@ -37,6 +37,25 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   for (final size in const [Size(360, 800), Size(1200, 800)]) {
     testWidgets(
+      'Inicio añade una canción a la fila a ${size.width.toInt()} dp',
+      (tester) async {
+        final fixture = _Fixture();
+        addTearDown(fixture.dispose);
+        await _setSize(tester, size);
+        await tester.pumpWidget(fixture.app());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Acciones de Canción 29').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Añadir a fila'), findsOneWidget);
+        expect(find.text('Reproducir a continuación'), findsNothing);
+        expect(find.text('Añadir a la cola'), findsNothing);
+        await tester.tap(find.text('Añadir a fila'));
+        await tester.pumpAndSettle();
+        expect(fixture.player.addedToRow, ['Canción 29']);
+      },
+    );
+
+    testWidgets(
       'los tres puntos de Inicio abren el editor a ${size.width.toInt()} dp',
       (tester) async {
         final fixture = _Fixture();
@@ -121,7 +140,10 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
     expect(find.text('2 seleccionadas'), findsOneWidget);
-    expect(find.text('A la cola'), findsOneWidget);
+    expect(find.text('Añadir a fila'), findsOneWidget);
+    await tester.tap(find.text('Añadir a fila'));
+    await tester.pump();
+    expect(fixture.player.addedToRow, ['Canción 29', 'Canción 28']);
   });
 
   testWidgets('Búsqueda conserva selección múltiple y acciones masivas', (
@@ -145,7 +167,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
     expect(find.text('2 seleccionadas'), findsOneWidget);
-    expect(find.text('A la cola'), findsOneWidget);
+    expect(find.text('Añadir a fila'), findsOneWidget);
   });
 
   testWidgets(
@@ -177,8 +199,9 @@ void main() {
       await tester.tap(find.text('Canción 1').first);
       await tester.pump();
       expect(find.text('2 seleccionadas'), findsOneWidget);
-      await tester.tap(find.byTooltip('Salir del modo selector'));
+      await tester.tap(find.byTooltip('Añadir a fila'));
       await tester.pump();
+      expect(fixture.player.addedToRow, ['Canción 0', 'Canción 1']);
       expect(find.text('2 seleccionadas'), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -1839,7 +1862,11 @@ final class _FakePlayer implements AudioPlayerService {
   @override
   Future<void> play() async {}
   @override
-  Future<void> playNext(Track track) async {}
+  Future<void> addToRow(List<Track> tracks) async {
+    addedToRow.addAll(tracks.map((track) => track.title));
+  }
+
+  final addedToRow = <String>[];
   @override
   Future<void> playQueue(List<Track> tracks, {int startIndex = 0}) async {
     playQueueCalls++;

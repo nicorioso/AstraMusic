@@ -370,10 +370,7 @@ final class QueueFakeAudioPlayerService
   }
 
   @override
-  Future<void> playNext(Track track) async {
-    tracks.insert((currentIndex ?? -1) + 1, track);
-    _queue.add(List.unmodifiable(tracks));
-  }
+  Future<void> addToRow(List<Track> tracks) async {}
 
   @override
   Future<void> removeFromQueue(int index) async {

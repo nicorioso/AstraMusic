@@ -196,7 +196,7 @@ void main() {
     await tester.tap(find.byType(Checkbox).last);
     await tester.pump();
     expect(find.text('2 seleccionadas'), findsOneWidget);
-    expect(find.text('A la cola'), findsOneWidget);
+    expect(find.text('Añadir a fila'), findsOneWidget);
     expect(find.text('Playlist'), findsOneWidget);
     expect(find.text('Eliminar'), findsOneWidget);
   });
@@ -793,7 +793,7 @@ final class FakeAudioPlayerService implements AudioPlayerService {
   Future<void> play() async {}
 
   @override
-  Future<void> playNext(Track track) async {}
+  Future<void> addToRow(List<Track> tracks) async {}
 
   @override
   Future<void> playQueue(List<Track> tracks, {int startIndex = 0}) async {

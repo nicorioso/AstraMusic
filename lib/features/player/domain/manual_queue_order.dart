@@ -32,21 +32,51 @@ final class ManualQueueOrder<T> {
     final current = _playback[safeCurrentIndex];
     if (enabled == _shuffleEnabled) return safeCurrentIndex;
 
+    final pending = _playback
+        .skip(safeCurrentIndex + 1)
+        .takeWhile((entry) => entry.isPending)
+        .toList();
+    final pendingEntries = pending.toSet();
+
     _shuffleEnabled = enabled;
+    final remainder = _original
+        .where((entry) => !pendingEntries.contains(entry))
+        .toList();
     if (enabled) {
-      final remainder = _original.where((entry) => entry != current).toList()
-        ..shuffle(_random);
-      _playback
-        ..clear()
-        ..add(current)
-        ..addAll(remainder);
-      return 0;
+      remainder.remove(current);
+      remainder.shuffle(_random);
+      remainder.insert(0, current);
     }
 
+    final index = remainder.indexOf(current);
     _playback
       ..clear()
-      ..addAll(_original);
-    return _playback.indexOf(current);
+      ..addAll(remainder)
+      ..insertAll(index + 1, pending);
+    return index;
+  }
+
+  int rowInsertionIndex(int? currentIndex) {
+    if (currentIndex == null) return length;
+    var index = (currentIndex + 1).clamp(0, length);
+    while (index < length && _playback[index].isPending) {
+      index++;
+    }
+    return index;
+  }
+
+  void insertRow(int index, Iterable<T> items) {
+    for (final item in items) {
+      insertAt(index, item);
+      _playback[index].isPending = true;
+      index++;
+    }
+  }
+
+  void consumeRowThrough(int currentIndex) {
+    for (final entry in _playback.take(currentIndex + 1)) {
+      entry.isPending = false;
+    }
   }
 
   void add(T item) {
@@ -120,4 +150,5 @@ final class _QueueEntry<T> {
   _QueueEntry(this.item);
 
   T item;
+  bool isPending = false;
 }

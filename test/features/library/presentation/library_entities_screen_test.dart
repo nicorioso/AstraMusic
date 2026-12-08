@@ -60,7 +60,7 @@ void main() {
     expect((first.subtitle! as Text).overflow, TextOverflow.ellipsis);
     await tester.tap(find.byTooltip('Acciones de Primera'));
     await tester.pumpAndSettle();
-    expect(find.text('Añadir a la cola'), findsOneWidget);
+    expect(find.text('Añadir a fila'), findsOneWidget);
     expect(find.text('Añadir a favoritos'), findsNothing);
   });
 

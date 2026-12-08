@@ -37,7 +37,7 @@ class TrackSelectionBar extends StatelessWidget {
           icon: const Icon(Icons.play_arrow),
         ),
         IconButton(
-          tooltip: 'Añadir selección a la cola',
+          tooltip: 'Añadir a fila',
           onPressed: onQueue,
           icon: const Icon(Icons.queue_music),
         ),

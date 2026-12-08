@@ -991,10 +991,8 @@ class _SearchDestinationState extends ConsumerState<SearchDestination> {
         if (chosen.length == 1) {
           await showMetadataEditor(context, chosen.single);
         }
-      case _ShellTrackAction.addToQueue:
-        for (final track in chosen.where((track) => track.isAvailable)) {
-          await library.addToQueue(track);
-        }
+      case _ShellTrackAction.addToRow:
+        await library.addToRow(chosen);
       case _ShellTrackAction.addToPlaylist:
         final messenger = ScaffoldMessenger.of(context);
         final repository = ref.read(playlistRepositoryProvider);
@@ -1022,12 +1020,6 @@ class _SearchDestinationState extends ConsumerState<SearchDestination> {
       case _ShellTrackAction.delete:
         for (final track in chosen) {
           await library.deleteTrack(track);
-        }
-      case _ShellTrackAction.playNext:
-        for (final track in chosen.reversed.where(
-          (track) => track.isAvailable,
-        )) {
-          await library.playNext(track);
         }
       case _ShellTrackAction.favorite:
         for (final track in chosen) {
@@ -1057,8 +1049,8 @@ class _SearchDestinationState extends ConsumerState<SearchDestination> {
       ),
       items: const [
         PopupMenuItem(
-          value: _ShellTrackAction.addToQueue,
-          child: Text('Añadir selección a la cola'),
+          value: _ShellTrackAction.addToRow,
+          child: Text('Añadir a fila'),
         ),
         PopupMenuItem(
           value: _ShellTrackAction.addToPlaylist,
@@ -1147,10 +1139,8 @@ class _SearchDestinationState extends ConsumerState<SearchDestination> {
                                     );
                                 setState(_selected.clear);
                               },
-                              onQueue: () => _act(
-                                trackItems,
-                                _ShellTrackAction.addToQueue,
-                              ),
+                              onQueue: () =>
+                                  _act(trackItems, _ShellTrackAction.addToRow),
                               onPlaylist: () => _act(
                                 trackItems,
                                 _ShellTrackAction.addToPlaylist,
@@ -1180,9 +1170,11 @@ class _SearchDestinationState extends ConsumerState<SearchDestination> {
                                             TextButton(
                                               onPressed: () => _act(
                                                 trackItems,
-                                                _ShellTrackAction.addToQueue,
+                                                _ShellTrackAction.addToRow,
                                               ),
-                                              child: const Text('A la cola'),
+                                              child: const Text(
+                                                'Añadir a fila',
+                                              ),
                                             ),
                                             TextButton(
                                               onPressed: () => _act(
@@ -1365,10 +1357,8 @@ class _MobileTrackListState extends ConsumerState<_MobileTrackList> {
         .toList();
     final library = ref.read(libraryControllerProvider.notifier);
     switch (action) {
-      case _ShellTrackAction.addToQueue:
-        for (final track in chosen.where((track) => track.isAvailable)) {
-          await library.addToQueue(track);
-        }
+      case _ShellTrackAction.addToRow:
+        await library.addToRow(chosen);
       case _ShellTrackAction.addToPlaylist:
         final messenger = ScaffoldMessenger.of(context);
         final repository = ref.read(playlistRepositoryProvider);
@@ -1400,12 +1390,6 @@ class _MobileTrackListState extends ConsumerState<_MobileTrackList> {
       case _ShellTrackAction.edit:
         if (chosen.length == 1 && mounted) {
           await showMetadataEditor(context, chosen.single);
-        }
-      case _ShellTrackAction.playNext:
-        for (final track in chosen.reversed.where(
-          (track) => track.isAvailable,
-        )) {
-          await library.playNext(track);
         }
       case _ShellTrackAction.favorite:
         for (final track in chosen) {
@@ -1443,7 +1427,7 @@ class _MobileTrackListState extends ConsumerState<_MobileTrackList> {
                   );
               setState(_selected.clear);
             },
-            onQueue: () => _act(_ShellTrackAction.addToQueue),
+            onQueue: () => _act(_ShellTrackAction.addToRow),
             onPlaylist: () => _act(_ShellTrackAction.addToPlaylist),
             onRemove: () => _act(_ShellTrackAction.delete),
             removeLabel: 'Eliminar selección',
@@ -1595,10 +1579,8 @@ class _DesktopTrackTableState extends ConsumerState<_DesktopTrackTable> {
         if (chosen.length == 1) {
           await showMetadataEditor(context, chosen.single);
         }
-      case _ShellTrackAction.addToQueue:
-        for (final track in chosen.where((track) => track.isAvailable)) {
-          await library.addToQueue(track);
-        }
+      case _ShellTrackAction.addToRow:
+        await library.addToRow(chosen);
       case _ShellTrackAction.addToPlaylist:
         final messenger = ScaffoldMessenger.of(context);
         final repository = ref.read(playlistRepositoryProvider);
@@ -1627,12 +1609,6 @@ class _DesktopTrackTableState extends ConsumerState<_DesktopTrackTable> {
         for (final track in chosen) {
           await library.deleteTrack(track);
         }
-      case _ShellTrackAction.playNext:
-        for (final track in chosen.reversed.where(
-          (track) => track.isAvailable,
-        )) {
-          await library.playNext(track);
-        }
       case _ShellTrackAction.favorite:
         for (final track in chosen) {
           if (track.id != null) {
@@ -1657,8 +1633,8 @@ class _DesktopTrackTableState extends ConsumerState<_DesktopTrackTable> {
       ),
       items: const [
         PopupMenuItem(
-          value: _ShellTrackAction.addToQueue,
-          child: Text('Añadir selección a la cola'),
+          value: _ShellTrackAction.addToRow,
+          child: Text('Añadir a fila'),
         ),
         PopupMenuItem(
           value: _ShellTrackAction.addToPlaylist,
@@ -1686,8 +1662,8 @@ class _DesktopTrackTableState extends ConsumerState<_DesktopTrackTable> {
               children: [
                 Text('${_selected.length} seleccionadas'),
                 TextButton(
-                  onPressed: () => _act(_ShellTrackAction.addToQueue),
-                  child: const Text('A la cola'),
+                  onPressed: () => _act(_ShellTrackAction.addToRow),
+                  child: const Text('Añadir a fila'),
                 ),
                 TextButton(
                   onPressed: () => _act(_ShellTrackAction.addToPlaylist),
@@ -1895,10 +1871,8 @@ class _TrackActionsMenu extends ConsumerWidget {
         switch (action) {
           case _ShellTrackAction.edit:
             showMetadataEditor(context, track);
-          case _ShellTrackAction.playNext:
-            controller.playNext(track);
-          case _ShellTrackAction.addToQueue:
-            controller.addToQueue(track);
+          case _ShellTrackAction.addToRow:
+            controller.addToRow([track]);
           case _ShellTrackAction.addToPlaylist:
             showAddTrackToPlaylist(context, ref, track);
           case _ShellTrackAction.favorite:
@@ -1916,14 +1890,9 @@ class _TrackActionsMenu extends ConsumerWidget {
           child: const Text('Editar metadatos'),
         ),
         PopupMenuItem(
-          value: _ShellTrackAction.playNext,
+          value: _ShellTrackAction.addToRow,
           enabled: track.isAvailable,
-          child: const Text('Reproducir a continuación'),
-        ),
-        PopupMenuItem(
-          value: _ShellTrackAction.addToQueue,
-          enabled: track.isAvailable,
-          child: const Text('Añadir a la cola'),
+          child: const Text('Añadir a fila'),
         ),
         const PopupMenuItem(
           value: _ShellTrackAction.addToPlaylist,
@@ -1944,14 +1913,7 @@ class _TrackActionsMenu extends ConsumerWidget {
   }
 }
 
-enum _ShellTrackAction {
-  edit,
-  playNext,
-  addToQueue,
-  addToPlaylist,
-  favorite,
-  delete,
-}
+enum _ShellTrackAction { edit, addToRow, addToPlaylist, favorite, delete }
 
 class PlaylistsDestination extends ConsumerWidget {
   const PlaylistsDestination({super.key});

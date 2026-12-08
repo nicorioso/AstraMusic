@@ -804,7 +804,7 @@ final class FakeAudioPlayerService implements AudioPlayerService {
   Future<void> next() async {}
 
   @override
-  Future<void> playNext(Track track) async {}
+  Future<void> addToRow(List<Track> tracks) async {}
 
   @override
   Future<void> previous() async {}

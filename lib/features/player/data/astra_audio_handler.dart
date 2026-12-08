@@ -62,10 +62,9 @@ class AstraAudioHandler extends BaseAudioHandler with SeekHandler {
         ),
       )
       ..add(
-        _player.currentIndexStream.listen(
-          (_) => _publishQueueAndCurrent(),
-          onError: _handleStreamError,
-        ),
+        _player.currentIndexStream.listen((_) {
+          if (!_mutatingQueue) _publishQueueAndCurrent();
+        }, onError: _handleStreamError),
       )
       ..add(
         _player.sequenceStateStream.listen((_) {
@@ -366,14 +365,42 @@ class AstraAudioHandler extends BaseAudioHandler with SeekHandler {
         _failedIndices.clear();
       });
 
-  Future<void> insertQueueItemAfterCurrent(MediaItem mediaItem) =>
-      _mutateQueue(() async {
-        final index = (_player.currentIndex ?? -1) + 1;
-        final safeIndex = index.clamp(0, _queueOrder.length);
-        await _player.insertAudioSource(safeIndex, _itemToSource(mediaItem));
-        _queueOrder.insertAt(safeIndex, mediaItem);
-        _failedIndices.clear();
-      });
+  Future<void> addToRow(List<MediaItem> items) => _mutateQueue(() async {
+    if (items.isEmpty) return;
+    final currentIndex = _player.currentIndex;
+    final position = _player.position;
+    final wasPlaying = _player.playing;
+    final index = _queueOrder.rowInsertionIndex(currentIndex);
+    try {
+      // media_kit no conserva el orden al insertar varias fuentes en medio.
+      for (var offset = 0; offset < items.length; offset++) {
+        final end = _queueOrder.length + offset;
+        final target = index + offset;
+        await _player.addAudioSource(_itemToSource(items[offset]));
+        if (end != target) await _player.moveAudioSource(end, target);
+      }
+    } catch (error) {
+      try {
+        if (_queueOrder.isEmpty) {
+          await _player.clearAudioSources();
+        } else {
+          await _loadPlayerQueue(
+            startIndex: currentIndex ?? 0,
+            initialPosition: position,
+          );
+          if (wasPlaying && !_player.playing) _startPlayer();
+        }
+      } catch (rollbackError) {
+        throw AudioPlayerException(
+          'No fue posible añadir a la fila: ${_messageFor(error)}. '
+          'Tampoco se pudo restaurar la cola: ${_messageFor(rollbackError)}',
+        );
+      }
+      rethrow;
+    }
+    _queueOrder.insertRow(index, items);
+    _failedIndices.clear();
+  });
 
   @override
   Future<void> updateQueue(List<MediaItem> queue) async {
@@ -475,8 +502,11 @@ class AstraAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   void _publishQueueAndCurrent() {
-    queue.add(List.unmodifiable(_queueOrder.playback));
     final current = _player.currentIndex;
+    if (!_mutatingQueue && current != null && current >= 0) {
+      _queueOrder.consumeRowThrough(current);
+    }
+    queue.add(List.unmodifiable(_queueOrder.playback));
     mediaItem.add(
       current != null && current >= 0 && current < _queueOrder.length
           ? _queueOrder[current]

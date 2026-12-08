@@ -72,7 +72,7 @@ abstract interface class AudioPlayerService {
   Future<void> setRepeatMode(RepeatMode mode);
   Future<void> setVolume(double volume);
   Future<void> addToQueue(Track track);
-  Future<void> playNext(Track track);
+  Future<void> addToRow(List<Track> tracks);
   Future<void> removeFromQueue(int index);
   Future<void> moveInQueue(int oldIndex, int newIndex);
   Future<void> clearQueue();

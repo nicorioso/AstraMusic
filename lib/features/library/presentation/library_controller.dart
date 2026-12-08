@@ -325,17 +325,18 @@ final class LibraryController extends Notifier<LibraryViewState> {
     }
   }
 
-  Future<void> playNext(Track track) async {
-    await ref.read(playerControllerProvider.notifier).playNext(track);
-    if (ref.mounted) {
-      state = state.copyWith(message: 'Se reproducirá a continuación.');
-    }
-  }
-
-  Future<void> addToQueue(Track track) async {
-    await ref.read(playerControllerProvider.notifier).addToQueue(track);
-    if (ref.mounted) {
-      state = state.copyWith(message: 'Canción añadida a la cola.');
+  Future<void> addToRow(List<Track> tracks) async {
+    final available = tracks.where((track) => track.isAvailable).toList();
+    if (available.isEmpty) return;
+    final added = await ref
+        .read(playerControllerProvider.notifier)
+        .addToRow(available);
+    if (added && ref.mounted) {
+      state = state.copyWith(
+        message: available.length == 1
+            ? 'Canción añadida a la fila.'
+            : 'Canciones añadidas a la fila.',
+      );
     }
   }
 

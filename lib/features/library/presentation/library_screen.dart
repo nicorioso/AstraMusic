@@ -207,8 +207,7 @@ class LibraryScreen extends ConsumerWidget {
                                     ),
                                 onUnavailable:
                                     libraryController.showUnavailableMessage,
-                                onPlayNext: libraryController.playNext,
-                                onAddToQueue: libraryController.addToQueue,
+                                onAddToRow: libraryController.addToRow,
                                 onAddToPlaylist: (track) =>
                                     showAddTrackToPlaylist(context, ref, track),
                                 onEdit: (track) =>
@@ -514,8 +513,7 @@ class _TrackList extends ConsumerStatefulWidget {
     required this.enabled,
     required this.onTrackTap,
     required this.onUnavailable,
-    required this.onPlayNext,
-    required this.onAddToQueue,
+    required this.onAddToRow,
     required this.onAddToPlaylist,
     required this.onFavorite,
     required this.onEdit,
@@ -528,8 +526,7 @@ class _TrackList extends ConsumerStatefulWidget {
   final bool enabled;
   final ValueChanged<int> onTrackTap;
   final VoidCallback onUnavailable;
-  final ValueChanged<Track> onPlayNext;
-  final ValueChanged<Track> onAddToQueue;
+  final ValueChanged<List<Track>> onAddToRow;
   final ValueChanged<Track> onAddToPlaylist;
   final ValueChanged<Track> onFavorite;
   final ValueChanged<Track> onEdit;
@@ -583,10 +580,8 @@ class _TrackListState extends ConsumerState<_TrackList> {
     switch (action) {
       case _TrackAction.edit:
         if (chosen.length == 1) widget.onEdit(chosen.single);
-      case _TrackAction.addToQueue:
-        for (final track in chosen.where((track) => track.isAvailable)) {
-          widget.onAddToQueue(track);
-        }
+      case _TrackAction.addToRow:
+        widget.onAddToRow(chosen);
       case _TrackAction.addToPlaylist:
         final messenger = ScaffoldMessenger.of(context);
         final repository = ref.read(playlistRepositoryProvider);
@@ -615,12 +610,6 @@ class _TrackListState extends ConsumerState<_TrackList> {
         for (final track in chosen) {
           widget.onDelete(track);
         }
-      case _TrackAction.playNext:
-        for (final track in chosen.reversed.where(
-          (track) => track.isAvailable,
-        )) {
-          widget.onPlayNext(track);
-        }
       case _TrackAction.favorite:
         for (final track in chosen) {
           widget.onFavorite(track);
@@ -641,8 +630,8 @@ class _TrackListState extends ConsumerState<_TrackList> {
       ),
       items: const [
         PopupMenuItem(
-          value: _TrackAction.addToQueue,
-          child: Text('Añadir selección a la cola'),
+          value: _TrackAction.addToRow,
+          child: Text('Añadir a fila'),
         ),
         PopupMenuItem(
           value: _TrackAction.addToPlaylist,
@@ -666,8 +655,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
     final onLoadMore = widget.onLoadMore;
     final onTrackTap = widget.onTrackTap;
     final onUnavailable = widget.onUnavailable;
-    final onPlayNext = widget.onPlayNext;
-    final onAddToQueue = widget.onAddToQueue;
+    final onAddToRow = widget.onAddToRow;
     final onAddToPlaylist = widget.onAddToPlaylist;
     final onFavorite = widget.onFavorite;
     final onEdit = widget.onEdit;
@@ -681,7 +669,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
               ref.read(libraryControllerProvider.notifier).playAll(_chosen);
               setState(_selected.clear);
             },
-            onQueue: () => _bulk(_TrackAction.addToQueue),
+            onQueue: () => _bulk(_TrackAction.addToRow),
             onPlaylist: () => _bulk(_TrackAction.addToPlaylist),
             onRemove: () => _bulk(_TrackAction.delete),
             removeLabel: 'Eliminar selección',
@@ -694,8 +682,8 @@ class _TrackListState extends ConsumerState<_TrackList> {
               children: [
                 Text('${_selected.length} seleccionadas'),
                 TextButton(
-                  onPressed: () => _bulk(_TrackAction.addToQueue),
-                  child: const Text('A la cola'),
+                  onPressed: () => _bulk(_TrackAction.addToRow),
+                  child: const Text('Añadir a fila'),
                 ),
                 TextButton(
                   onPressed: () => _bulk(_TrackAction.addToPlaylist),
@@ -756,10 +744,8 @@ class _TrackListState extends ConsumerState<_TrackList> {
                       enabled: enabled,
                       onSelected: (action) {
                         switch (action) {
-                          case _TrackAction.playNext:
-                            onPlayNext(track);
-                          case _TrackAction.addToQueue:
-                            onAddToQueue(track);
+                          case _TrackAction.addToRow:
+                            onAddToRow([track]);
                           case _TrackAction.addToPlaylist:
                             onAddToPlaylist(track);
                           case _TrackAction.edit:
@@ -772,14 +758,9 @@ class _TrackListState extends ConsumerState<_TrackList> {
                       },
                       itemBuilder: (context) => [
                         PopupMenuItem(
-                          value: _TrackAction.playNext,
+                          value: _TrackAction.addToRow,
                           enabled: track.isAvailable,
-                          child: const Text('Reproducir a continuación'),
-                        ),
-                        PopupMenuItem(
-                          value: _TrackAction.addToQueue,
-                          enabled: track.isAvailable,
-                          child: const Text('Añadir a la cola'),
+                          child: const Text('Añadir a fila'),
                         ),
                         const PopupMenuItem(
                           value: _TrackAction.addToPlaylist,
@@ -955,11 +936,4 @@ String _formatDuration(Duration duration) {
 
 enum _LibraryAction { update, addFiles, loadDebugTracks }
 
-enum _TrackAction {
-  edit,
-  playNext,
-  addToQueue,
-  addToPlaylist,
-  favorite,
-  delete,
-}
+enum _TrackAction { edit, addToRow, addToPlaylist, favorite, delete }

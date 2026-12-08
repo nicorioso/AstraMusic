@@ -273,7 +273,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
     expect(find.text('2 seleccionadas'), findsOneWidget);
-    expect(find.text('A la cola'), findsOneWidget);
+    expect(find.text('Añadir a fila'), findsOneWidget);
     expect(find.text('Playlist'), findsWidgets);
     expect(find.text('Quitar'), findsOneWidget);
   });
@@ -889,7 +889,7 @@ final class _RecordingPlayer implements AudioPlayerService {
   @override
   Future<void> pause() async {}
   @override
-  Future<void> playNext(Track track) async {}
+  Future<void> addToRow(List<Track> tracks) async {}
   @override
   Future<void> previous() async {}
   @override

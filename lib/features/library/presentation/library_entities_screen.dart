@@ -356,9 +356,9 @@ class _TrackDetail extends ConsumerWidget {
                               context,
                               track,
                             ),
-                            _TrackAction.addToQueue => controller.addToQueue(
+                            _TrackAction.addToRow => controller.addToRow([
                               track,
-                            ),
+                            ]),
                             _TrackAction.toggleFavorite when track.id != null =>
                               ref
                                   .read(trackRepositoryProvider)
@@ -372,8 +372,8 @@ class _TrackDetail extends ConsumerWidget {
                               child: const Text('Editar metadatos'),
                             ),
                             const PopupMenuItem(
-                              value: _TrackAction.addToQueue,
-                              child: Text('Añadir a la cola'),
+                              value: _TrackAction.addToRow,
+                              child: Text('Añadir a fila'),
                             ),
                             if (track.id != null)
                               PopupMenuItem(
@@ -399,4 +399,4 @@ class _TrackDetail extends ConsumerWidget {
   );
 }
 
-enum _TrackAction { edit, addToQueue, toggleFavorite }
+enum _TrackAction { edit, addToRow, toggleFavorite }

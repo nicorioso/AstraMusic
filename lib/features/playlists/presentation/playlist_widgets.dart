@@ -477,9 +477,7 @@ class _PlaylistDetailBodyState extends ConsumerState<_PlaylistDetailBody> {
     switch (action) {
       case _PlaylistBulkAction.queue:
         final controller = ref.read(libraryControllerProvider.notifier);
-        for (final track in chosen.where((track) => track.isAvailable)) {
-          await controller.addToQueue(track);
-        }
+        await controller.addToRow(chosen);
       case _PlaylistBulkAction.playlist:
         final messenger = ScaffoldMessenger.of(context);
         final repository = ref.read(playlistRepositoryProvider);
@@ -537,7 +535,7 @@ class _PlaylistDetailBodyState extends ConsumerState<_PlaylistDetailBody> {
       items: [
         const PopupMenuItem(
           value: _PlaylistBulkAction.queue,
-          child: Text('Añadir selección a la cola'),
+          child: Text('Añadir a fila'),
         ),
         const PopupMenuItem(
           value: _PlaylistBulkAction.playlist,
@@ -816,7 +814,7 @@ class _PlaylistDetailBodyState extends ConsumerState<_PlaylistDetailBody> {
                           ),
                           TextButton(
                             onPressed: () => _bulk(_PlaylistBulkAction.queue),
-                            child: const Text('A la cola'),
+                            child: const Text('Añadir a fila'),
                           ),
                           TextButton(
                             onPressed: () =>

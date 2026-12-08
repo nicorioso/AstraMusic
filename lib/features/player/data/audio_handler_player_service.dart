@@ -163,9 +163,10 @@ final class AudioHandlerPlayerService
   }
 
   @override
-  Future<void> playNext(Track track) async {
-    if (!track.isAvailable) return;
-    await _handler.insertQueueItemAfterCurrent(_toMediaItem(track));
+  Future<void> addToRow(List<Track> tracks) async {
+    await _handler.addToRow(
+      tracks.where((track) => track.isAvailable).map(_toMediaItem).toList(),
+    );
   }
 
   @override

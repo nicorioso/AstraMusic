@@ -269,10 +269,17 @@ class PlayerController extends Notifier<PlayerViewState> {
   Future<void> setVolume(double volume) =>
       _run(() => _service.setVolume(volume.clamp(0.0, 1.0)));
 
-  Future<void> addToQueue(Track track) =>
-      _run(() => _service.addToQueue(track));
-
-  Future<void> playNext(Track track) => _run(() => _service.playNext(track));
+  Future<bool> addToRow(List<Track> tracks) async {
+    _startListening();
+    try {
+      await _service.addToRow(tracks);
+      if (ref.mounted) state = state.copyWith(errorMessage: null);
+      return true;
+    } catch (error) {
+      _setNonFatalError(error);
+      return false;
+    }
+  }
 
   void _rememberQueue(QueueChange change) {
     _lastQueueChange = change;

@@ -360,7 +360,7 @@ final class _FakePlayer implements AudioPlayerService {
   @override
   Future<void> play() async {}
   @override
-  Future<void> playNext(Track track) async {}
+  Future<void> addToRow(List<Track> tracks) async {}
   @override
   Future<void> playQueue(List<Track> tracks, {int startIndex = 0}) async {
     if (failOnLoad) throw StateError('falló la carga');
