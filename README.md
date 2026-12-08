@@ -39,11 +39,16 @@ AstraMusic está construido con Flutter 3.47.x y Dart 3.13.x.
 | Plataforma | Versión | Descarga |
 | --- | --- | --- |
 | Android | v1.2.0 | [Descargar APK](https://github.com/nicorioso/AstraMusic/releases/download/v1.2.0/AstraMusic-v1.2.0.apk) |
-| Windows | v1.2.0 | Próximamente (en actualización para v1.2.0) |
+| Linux x86-64 | v1.2.0 | [Descargar paquete `.tar.gz`](https://github.com/nicorioso/AstraMusic/releases/download/v1.2.0/AstraMusic-v1.2.0-linux-x64.tar.gz) |
+| Windows | v1.2.0 | Distribución aplazada |
 
-Linux se puede ejecutar desde el código fuente; las instrucciones de compilación
-están en [la guía de publicación](docs/release.md). Los binarios oficiales también
-se anuncian en **[AstraMusic Discord](https://discord.gg/pRpghjs34)**.
+En Linux, extrae el paquete y ejecuta `./install.sh` desde la carpeta extraída
+para instalar AstraMusic y añadirlo al menú de aplicaciones de tu usuario.
+
+Consulta las [notas de la v1.2.0](https://github.com/nicorioso/AstraMusic/releases/tag/v1.2.0)
+para ver los cambios y los SHA-256 de las descargas, o la
+[guía de publicación](docs/release.md) para compilar desde el código fuente.
+Los binarios oficiales también se anuncian en **[AstraMusic Discord](https://discord.gg/pRpghjs34)**.
 
 ## Funciones principales
 
