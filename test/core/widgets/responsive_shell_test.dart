@@ -1,3 +1,9 @@
+import 'package:astramusic/core/db/app_database.dart';
+import 'package:astramusic/features/library/data/drift_track_repository.dart';
+import 'package:astramusic/features/player/data/astra_audio_handler.dart';
+import 'package:astramusic/features/player/data/audio_handler_player_service.dart';
+import 'package:astramusic/features/playlists/data/drift_playlist_repository.dart';
+import 'package:drift/native.dart';
 import 'package:astramusic/features/library/domain/smart_playlist_repository.dart';
 
 import 'dart:async';
@@ -34,7 +40,185 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/recording_audio_player.dart';
+
 void main() {
+  for (final size in const [Size(360, 800), Size(1200, 800)]) {
+    testWidgets(
+      'fila y quitar de playlist desde sus menús a ${size.width.toInt()} dp',
+      (tester) async {
+        final fixture = _Fixture();
+        final engine = RecordingAudioPlayer();
+        final handler = AstraAudioHandler(player: engine);
+        final audioService = AudioHandlerPlayerService(handler);
+        final database = AppDatabase(NativeDatabase.memory());
+        final library = DriftTrackRepository(database);
+        final playlists = DriftPlaylistRepository(database);
+        Track song(String title) => Track(
+          uri: 'file:///$title.mp3',
+          title: title,
+          dateAdded: DateTime(2026),
+        );
+
+        try {
+          final playlist = (await tester.runAsync(() async {
+            final tracks = ['X', 'A', 'B', 'Y'].map(song).toList();
+            await library.upsertAll(tracks);
+            final saved = await library.findByUris(
+              tracks.map((track) => track.uri).toSet(),
+            );
+            final ids = {for (final track in saved) track.title: track.id!};
+            final result = await playlists.create('Lista de prueba');
+            await playlists.addTracks(result.id, [
+              ids['X']!,
+              ids['A']!,
+              ids['B']!,
+            ]);
+            return result;
+          }))!;
+
+          final detail = find.byKey(const Key('playlist-detail'));
+          await _setSize(tester, size);
+          await tester.pumpWidget(
+            fixture.app(
+              audioService: audioService,
+              trackRepository: library,
+              playlistRepository: playlists,
+            ),
+          );
+          await _pumpUntil(
+            tester,
+            () => find.text(playlist.name).evaluate().isNotEmpty,
+          );
+          await tester.tap(find.text(playlist.name).first);
+          await tester.pump();
+          await _pumpUntil(
+            tester,
+            () => find
+                .descendant(
+                  of: detail,
+                  matching: find.byTooltip('Acciones de X'),
+                )
+                .evaluate()
+                .isNotEmpty,
+          );
+
+          await tester.tap(
+            find.descendant(of: detail, matching: find.text('A')),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(handler.mediaItem.value?.title, 'A');
+          expect(engine.playing, isTrue);
+
+          const common = [
+            'Editar metadatos',
+            'Añadir a fila',
+            'Añadir a playlist',
+            'Añadir a Me gusta',
+          ];
+          List<String> menuLabels() => tester
+              .widgetList<Text>(
+                find.descendant(
+                  of: find.byWidgetPredicate(
+                    (widget) => widget is PopupMenuItem,
+                  ),
+                  matching: find.byType(Text),
+                ),
+              )
+              .map((widget) => widget.data!)
+              .toList();
+
+          await tester.tap(find.byTooltip('Acciones de X'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(menuLabels(), [...common, 'Quitar de esta playlist']);
+          await tester.tap(find.text('Añadir a fila'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+
+          await tester.tap(
+            size.width < 840
+                ? find.descendant(
+                    of: find.byType(NavigationBar),
+                    matching: find.text('Inicio'),
+                  )
+                : find.byTooltip('Inicio'),
+          );
+          await tester.pump();
+          await _pumpUntil(
+            tester,
+            () => find.byTooltip('Acciones de Y').evaluate().isNotEmpty,
+          );
+          await tester.tap(find.byTooltip('Acciones de Y'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(menuLabels(), [...common, 'Eliminar de la biblioteca']);
+          await tester.tap(find.text('Añadir a fila'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+
+          expect(handler.mediaItem.value?.title, 'A');
+          expect(
+            audioService.playbackQueue
+                .skip(engine.currentIndex!)
+                .map((track) => track.title),
+            ['A', 'X', 'Y', 'B'],
+          );
+          expect(engine.sources.skip(engine.currentIndex!), [
+            'file:///A.mp3',
+            'file:///X.mp3',
+            'file:///Y.mp3',
+            'file:///B.mp3',
+          ]);
+
+          await tester.tap(find.text(playlist.name).first);
+          await tester.pump();
+          await _pumpUntil(
+            tester,
+            () => find
+                .descendant(
+                  of: detail,
+                  matching: find.byTooltip('Acciones de X'),
+                )
+                .evaluate()
+                .isNotEmpty,
+          );
+          await tester.tap(find.byTooltip('Acciones de X'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          await tester.tap(find.text('Quitar de esta playlist'));
+          await tester.pump();
+          await _pumpUntil(
+            tester,
+            () => find.byTooltip('Acciones de X').evaluate().isEmpty,
+          );
+          expect(
+            find.descendant(of: detail, matching: find.text('X')),
+            findsNothing,
+          );
+          List<Track>? saved;
+          final lookup = library
+              .findByUris({'file:///X.mp3'})
+              .then((tracks) => saved = tracks);
+          await _pumpUntil(tester, () => saved != null);
+          expect((await lookup).single.title, 'X');
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          var closed = false;
+          final closing = Future.wait([
+            database.close(),
+            audioService.dispose(),
+            fixture.dispose(),
+          ]).then((_) => engine.closeTestStreams()).then((_) => closed = true);
+          await _pumpUntil(tester, () => closed);
+          await closing;
+        }
+      },
+    );
+  }
+
   for (final size in const [Size(360, 800), Size(1200, 800)]) {
     testWidgets(
       'Inicio añade una canción a la fila a ${size.width.toInt()} dp',
@@ -1284,6 +1468,14 @@ void main() {
   });
 }
 
+Future<void> _pumpUntil(WidgetTester tester, bool Function() ready) async {
+  for (var attempt = 0; attempt < 20 && !ready(); attempt++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(ready(), isTrue, reason: 'La vista no terminó de actualizarse');
+}
+
 void _selectDestination(WidgetTester tester, AppDestination destination) {
   ProviderScope.containerOf(tester.element(find.byType(ResponsiveShell)))
       .read(appDestinationProvider.notifier)
@@ -1553,6 +1745,9 @@ final class _Fixture {
 
   Widget app({
     bool notificationPermissionGranted = true,
+    AudioPlayerService? audioService,
+    TrackRepository? trackRepository,
+    PlaylistRepository? playlistRepository,
     AudioDownloadService? downloadService,
     AudioDownloadBackend? downloadBackend,
   }) => ProviderScope(
@@ -1561,13 +1756,15 @@ final class _Fixture {
         audioDownloadServiceProvider.overrideWithValue(downloadService),
       if (downloadBackend != null)
         audioDownloadBackendProvider.overrideWithValue(downloadBackend),
-      audioPlayerServiceProvider.overrideWithValue(player),
-      trackRepositoryProvider.overrideWithValue(repository),
+      audioPlayerServiceProvider.overrideWithValue(audioService ?? player),
+      trackRepositoryProvider.overrideWithValue(trackRepository ?? repository),
       smartPlaylistRepositoryProvider.overrideWithValue(smart),
       isAndroidPlatformProvider.overrideWithValue(true),
       artworkCacheProvider.overrideWithValue(cache),
       artworkBackfillServiceProvider.overrideWithValue(backfill),
-      playlistRepositoryProvider.overrideWithValue(playlists),
+      playlistRepositoryProvider.overrideWithValue(
+        playlistRepository ?? playlists,
+      ),
       notificationPermissionGrantedProvider.overrideWithValue(
         notificationPermissionGranted,
       ),

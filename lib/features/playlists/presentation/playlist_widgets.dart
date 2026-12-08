@@ -351,6 +351,87 @@ class _PlaylistChooser extends ConsumerWidget {
   }
 }
 
+class TrackActionsMenu extends ConsumerWidget {
+  const TrackActionsMenu({
+    required this.track,
+    this.allowLibraryDeletion = false,
+    this.onRemoveFromPlaylist,
+    super.key,
+  });
+
+  final Track track;
+  final bool allowLibraryDeletion;
+  final VoidCallback? onRemoveFromPlaylist;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(libraryControllerProvider.notifier);
+    return PopupMenuButton<_TrackMenuAction>(
+      tooltip: 'Acciones de ${track.title}',
+      onSelected: (action) {
+        switch (action) {
+          case _TrackMenuAction.edit:
+            showMetadataEditor(context, track);
+          case _TrackMenuAction.addToRow:
+            controller.addToRow([track]);
+          case _TrackMenuAction.addToPlaylist:
+            showAddTrackToPlaylist(context, ref, track);
+          case _TrackMenuAction.favorite:
+            ref
+                .read(trackRepositoryProvider)
+                .setFavorite(track.id!, !track.isFavorite);
+          case _TrackMenuAction.delete:
+            controller.deleteTrack(track);
+          case _TrackMenuAction.removeFromPlaylist:
+            onRemoveFromPlaylist?.call();
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: _TrackMenuAction.edit,
+          enabled: canEditTrackMetadata(track),
+          child: const Text('Editar metadatos'),
+        ),
+        PopupMenuItem(
+          value: _TrackMenuAction.addToRow,
+          enabled: track.isAvailable,
+          child: const Text('Añadir a fila'),
+        ),
+        const PopupMenuItem(
+          value: _TrackMenuAction.addToPlaylist,
+          child: Text('Añadir a playlist'),
+        ),
+        PopupMenuItem(
+          value: _TrackMenuAction.favorite,
+          enabled: track.id != null,
+          child: Text(
+            track.isFavorite ? 'Quitar de Me gusta' : 'Añadir a Me gusta',
+          ),
+        ),
+        if (allowLibraryDeletion)
+          const PopupMenuItem(
+            value: _TrackMenuAction.delete,
+            child: Text('Eliminar de la biblioteca'),
+          ),
+        if (onRemoveFromPlaylist != null)
+          const PopupMenuItem(
+            value: _TrackMenuAction.removeFromPlaylist,
+            child: Text('Quitar de esta playlist'),
+          ),
+      ],
+    );
+  }
+}
+
+enum _TrackMenuAction {
+  edit,
+  addToRow,
+  addToPlaylist,
+  favorite,
+  delete,
+  removeFromPlaylist,
+}
+
 class PlaylistDetailScreen extends ConsumerWidget {
   const PlaylistDetailScreen({
     required this.playlistId,
@@ -867,13 +948,12 @@ class _PlaylistDetailBodyState extends ConsumerState<_PlaylistDetailBody> {
                         tracks,
                         startIndex: index,
                       );
-                void removeTrack() => favorites
-                    ? ref
-                          .read(trackRepositoryProvider)
-                          .setFavorite(track.id!, false)
-                    : ref
+                final trackId = track.id;
+                final onRemoveFromPlaylist = favorites || trackId == null
+                    ? null
+                    : () => ref
                           .read(playlistRepositoryProvider)
-                          .removeTrack(playlist.id, track.id!);
+                          .removeTrack(playlist.id, trackId);
                 if (MediaQuery.sizeOf(context).width >= 840) {
                   final row = _PlaylistDesktopTrackRow(
                     track: track,
@@ -893,10 +973,7 @@ class _PlaylistDetailBodyState extends ConsumerState<_PlaylistDetailBody> {
                     selected: _selected.contains(track.uri),
                     onSelect: () => _select(index),
                     onContextMenu: (details) => _contextMenu(index, details),
-                    removeLabel: favorites
-                        ? 'Quitar de Me gusta'
-                        : 'Quitar de esta playlist',
-                    onRemove: removeTrack,
+                    onRemoveFromPlaylist: onRemoveFromPlaylist,
                   );
                   return favorites
                       ? KeyedSubtree(
@@ -937,26 +1014,9 @@ class _PlaylistDetailBodyState extends ConsumerState<_PlaylistDetailBody> {
                         ),
                       if (track.duration case final duration?)
                         Text(_trackDuration(duration)),
-                      PopupMenuButton<String>(
-                        tooltip: 'Acciones de ${track.title}',
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: 'edit',
-                            enabled: canEditTrackMetadata(track),
-                            child: const Text('Editar metadatos'),
-                          ),
-                          PopupMenuItem(
-                            value: 'remove',
-                            child: Text(
-                              favorites
-                                  ? 'Quitar de Me gusta'
-                                  : 'Quitar de esta playlist',
-                            ),
-                          ),
-                        ],
-                        onSelected: (action) => action == 'edit'
-                            ? showMetadataEditor(context, track)
-                            : removeTrack(),
+                      TrackActionsMenu(
+                        track: track,
+                        onRemoveFromPlaylist: onRemoveFromPlaylist,
                       ),
                     ],
                   ),
@@ -1084,8 +1144,7 @@ class _PlaylistDesktopTrackRow extends ConsumerWidget {
     required this.selected,
     required this.onSelect,
     required this.onContextMenu,
-    required this.removeLabel,
-    required this.onRemove,
+    required this.onRemoveFromPlaylist,
   });
 
   final Track track;
@@ -1094,8 +1153,7 @@ class _PlaylistDesktopTrackRow extends ConsumerWidget {
   final bool selected;
   final VoidCallback onSelect;
   final GestureTapDownCallback onContextMenu;
-  final String removeLabel;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemoveFromPlaylist;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1170,19 +1228,9 @@ class _PlaylistDesktopTrackRow extends ConsumerWidget {
             ),
             SizedBox(
               width: 48,
-              child: PopupMenuButton<String>(
-                tooltip: 'Acciones de ${track.title}',
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    enabled: canEditTrackMetadata(track),
-                    child: const Text('Editar metadatos'),
-                  ),
-                  PopupMenuItem(value: 'remove', child: Text(removeLabel)),
-                ],
-                onSelected: (action) => action == 'edit'
-                    ? showMetadataEditor(context, track)
-                    : onRemove(),
+              child: TrackActionsMenu(
+                track: track,
+                onRemoveFromPlaylist: onRemoveFromPlaylist,
               ),
             ),
           ],

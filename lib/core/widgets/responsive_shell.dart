@@ -19,7 +19,6 @@ import 'package:astramusic/core/widgets/track_tile.dart';
 import 'package:astramusic/core/widgets/track_selection_bar.dart';
 import 'package:astramusic/features/library/domain/smart_playlist_repository.dart';
 import 'package:astramusic/features/library/domain/track.dart';
-import 'package:astramusic/features/library/application/metadata_editor_service.dart';
 import 'package:astramusic/features/library/presentation/metadata_editor_dialog.dart';
 import 'package:astramusic/features/library/presentation/library_controller.dart';
 import 'package:astramusic/features/library/presentation/library_providers.dart';
@@ -1456,6 +1455,7 @@ class _MobileTrackListState extends ConsumerState<_MobileTrackList> {
                     delegate: SliverChildBuilderDelegate(
                       (context, index) => _TrackListTile(
                         track: widget.tracks[index],
+                        allowLibraryDeletion: true,
                         tracks: widget.tracks,
                         index: index,
                         selected: _selected.contains(widget.tracks[index].uri),
@@ -1480,6 +1480,7 @@ class _TrackListTile extends ConsumerWidget {
     required this.track,
     required this.tracks,
     required this.index,
+    this.allowLibraryDeletion = false,
     this.selected = false,
     this.selectionActive = false,
     this.onSelect,
@@ -1489,6 +1490,7 @@ class _TrackListTile extends ConsumerWidget {
   final Track track;
   final List<Track> tracks;
   final int index;
+  final bool allowLibraryDeletion;
   final bool selected;
   final bool selectionActive;
   final VoidCallback? onSelect;
@@ -1509,7 +1511,10 @@ class _TrackListTile extends ConsumerWidget {
           if (selectionActive)
             Checkbox(value: selected, onChanged: (_) => onSelect?.call()),
           Text(_trackDuration(track.duration)),
-          _TrackActionsMenu(track: track),
+          TrackActionsMenu(
+            track: track,
+            allowLibraryDeletion: allowLibraryDeletion,
+          ),
         ],
       ),
       onTap: track.isAvailable || selectionActive
@@ -1842,7 +1847,13 @@ class _DesktopTrackRow extends ConsumerWidget {
                 child: Text(formatTrackDate(track.dateAdded)),
               ),
               SizedBox(width: 96, child: Text(_trackDuration(track.duration))),
-              SizedBox(width: 48, child: _TrackActionsMenu(track: track)),
+              SizedBox(
+                width: 48,
+                child: TrackActionsMenu(
+                  track: track,
+                  allowLibraryDeletion: true,
+                ),
+              ),
             ],
           ),
         ),
@@ -1856,61 +1867,6 @@ String _trackDuration(Duration? duration) {
   final minutes = duration.inMinutes;
   final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
   return '$minutes:$seconds';
-}
-
-class _TrackActionsMenu extends ConsumerWidget {
-  const _TrackActionsMenu({required this.track});
-  final Track track;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(libraryControllerProvider.notifier);
-    return PopupMenuButton<_ShellTrackAction>(
-      tooltip: 'Acciones de ${track.title}',
-      onSelected: (action) {
-        switch (action) {
-          case _ShellTrackAction.edit:
-            showMetadataEditor(context, track);
-          case _ShellTrackAction.addToRow:
-            controller.addToRow([track]);
-          case _ShellTrackAction.addToPlaylist:
-            showAddTrackToPlaylist(context, ref, track);
-          case _ShellTrackAction.favorite:
-            ref
-                .read(trackRepositoryProvider)
-                .setFavorite(track.id!, !track.isFavorite);
-          case _ShellTrackAction.delete:
-            controller.deleteTrack(track);
-        }
-      },
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: _ShellTrackAction.edit,
-          enabled: canEditTrackMetadata(track),
-          child: const Text('Editar metadatos'),
-        ),
-        PopupMenuItem(
-          value: _ShellTrackAction.addToRow,
-          enabled: track.isAvailable,
-          child: const Text('Añadir a fila'),
-        ),
-        const PopupMenuItem(
-          value: _ShellTrackAction.addToPlaylist,
-          child: Text('Añadir a playlist'),
-        ),
-        PopupMenuItem(
-          value: _ShellTrackAction.favorite,
-          child: Text(
-            track.isFavorite ? 'Quitar de Me gusta' : 'Añadir a Me gusta',
-          ),
-        ),
-        const PopupMenuItem(
-          value: _ShellTrackAction.delete,
-          child: Text('Eliminar de la biblioteca'),
-        ),
-      ],
-    );
-  }
 }
 
 enum _ShellTrackAction { edit, addToRow, addToPlaylist, favorite, delete }
