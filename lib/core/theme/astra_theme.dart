@@ -12,8 +12,7 @@ const _fontFallback = <String>[
   'sans-serif',
 ];
 
-ThemeData buildAstraTheme() {
-  const colors = AstraColors.gargantua;
+ThemeData buildAstraTheme([AstraColors colors = AstraColors.gargantua]) {
   final scheme = ColorScheme.dark(
     primary: colors.accent,
     onPrimary: colors.onAccent,
@@ -23,6 +22,14 @@ ThemeData buildAstraTheme() {
     onSecondary: colors.text,
     surface: colors.surface,
     onSurface: colors.text,
+    onSurfaceVariant: colors.textMuted,
+    surfaceContainer: colors.surface,
+    surfaceContainerHigh: colors.surfaceRaised,
+    surfaceContainerHighest: colors.surfaceHover,
+    inverseSurface: colors.text,
+    onInverseSurface: colors.surface,
+    inversePrimary: colors.onAccent,
+    surfaceTint: colors.accent,
     error: colors.error,
     onError: colors.text,
     outline: colors.divider,
@@ -69,7 +76,7 @@ ThemeData buildAstraTheme() {
     fontFamily: 'Inter',
     fontFamilyFallback: _fontFallback,
     textTheme: textTheme,
-    extensions: const [colors],
+    extensions: [colors],
     appBarTheme: AppBarTheme(
       backgroundColor: colors.voidColor,
       foregroundColor: colors.text,
@@ -91,12 +98,16 @@ ThemeData buildAstraTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.hovered)
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return null;
+          return states.contains(WidgetState.hovered)
               ? colors.accentHover
-              : colors.accent,
+              : colors.accent;
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.disabled) ? null : colors.onAccent,
         ),
-        foregroundColor: WidgetStatePropertyAll(colors.onAccent),
         textStyle: const WidgetStatePropertyAll(
           TextStyle(fontWeight: FontWeight.w700),
         ),

@@ -72,7 +72,7 @@ void main() {
     expect(provider.calls, 1);
   });
 
-  test('cachea la carátula personalizada sin consultar canciones', () async {
+  test('revalida el texto sobre una carátula personalizada cacheada', () async {
     final directory = await Directory.systemTemp.createTemp('astra-cover-');
     addTearDown(() => directory.delete(recursive: true));
     final bitmap = image.Image(width: 32, height: 32);
@@ -88,10 +88,16 @@ void main() {
     final cache = DynamicArtworkColorCache(provider);
 
     final first = cache.colorForImage(file.path, foreground: Colors.white);
-    final second = cache.colorForImage(file.path, foreground: Colors.white);
-
-    expect(identical(first, second), isTrue);
     expect(await first, isNotNull);
+    await file.delete();
+    expect(
+      await cache.colorForImage(file.path, foreground: Colors.black),
+      isNull,
+    );
+    expect(
+      await cache.colorForImage(file.path, foreground: Colors.white),
+      isNotNull,
+    );
     expect(provider.calls, 0);
   });
 }

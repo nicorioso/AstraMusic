@@ -7,6 +7,7 @@ import 'package:astramusic/core/diagnostics/performance_diagnostics.dart';
 import 'package:astramusic/core/platform/artwork_provider.dart';
 import 'package:astramusic/core/platform/desktop_window.dart';
 import 'package:astramusic/core/platform/track_availability.dart';
+import 'package:astramusic/core/theme/astra_palette_controller.dart';
 import 'package:astramusic/core/theme/astra_theme.dart';
 import 'package:astramusic/core/widgets/responsive_shell.dart';
 import 'package:astramusic/core/widgets/desktop_window_frame.dart';
@@ -347,19 +348,36 @@ void _logStartupError(Object error, StackTrace stack) {
   if (kDebugMode) debugPrint('AstraMusic: $error\n$stack');
 }
 
-class AstraMusicApp extends StatelessWidget {
+class AstraMusicApp extends ConsumerStatefulWidget {
   const AstraMusicApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'AstraMusic',
-    scaffoldMessengerKey: _playbackMessengerKey,
-    theme: buildAstraTheme(),
-    darkTheme: buildAstraTheme(),
-    themeMode: ThemeMode.dark,
-    builder: _buildDesktopWindowFrame,
-    home: const ResponsiveShell(),
-  );
+  ConsumerState<AstraMusicApp> createState() => _AstraMusicAppState();
+}
+
+class _AstraMusicAppState extends ConsumerState<AstraMusicApp> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(astraPaletteProvider.notifier).restore());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = buildAstraTheme(ref.watch(astraPaletteProvider));
+    return MaterialApp(
+      title: 'AstraMusic',
+      scaffoldMessengerKey: _playbackMessengerKey,
+      theme: theme,
+      darkTheme: theme,
+      themeMode: ThemeMode.dark,
+      themeAnimationDuration: Duration.zero,
+      builder: _buildDesktopWindowFrame,
+      home: const ResponsiveShell(),
+    );
+  }
 }
 
 Widget _buildDesktopWindowFrame(BuildContext context, Widget? child) {

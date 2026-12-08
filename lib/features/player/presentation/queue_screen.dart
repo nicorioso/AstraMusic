@@ -133,7 +133,7 @@ class PlayerQueuePanel extends StatelessWidget {
         color: fill,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.07),
+          color: colors.divider,
           width: 1,
         ),
       ),
@@ -199,7 +199,7 @@ class PlayerQueueView extends ConsumerWidget {
                     currentColor: context.astraColors.accent.withValues(
                       alpha: queueCurrentRowOpacity,
                     ),
-                    hoverColor: Colors.white.withValues(
+                    hoverColor: context.astraColors.text.withValues(
                       alpha: queueHoverOpacity,
                     ),
                     onTap: () => controller.skipToIndex(index),

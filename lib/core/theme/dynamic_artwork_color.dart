@@ -13,16 +13,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 const minimumDynamicColorContrast = 4.5;
 const maximumDynamicColorLightness = 0.2;
 
-Color? darkAccessibleArtworkColor(Color? source, {required Color foreground}) {
-  if (source == null) return null;
+Color? darkAccessibleArtworkColor(Color? source, {required Color foreground}) =>
+    source == null ? null : _accessibleColor(_darken(source), foreground);
+
+Color _darken(Color source) {
   final hsl = HSLColor.fromColor(source);
-  final darkened = hsl
+  return hsl
       .withLightness(hsl.lightness.clamp(0.0, maximumDynamicColorLightness))
       .toColor();
-  return contrastRatio(foreground, darkened) >= minimumDynamicColorContrast
-      ? darkened
-      : null;
 }
+
+Color? _accessibleColor(Color? background, Color foreground) =>
+    background != null &&
+        contrastRatio(foreground, background) >= minimumDynamicColorContrast
+    ? background
+    : null;
 
 final dynamicArtworkColorCacheProvider = Provider<DynamicArtworkColorCache>(
   (ref) => DynamicArtworkColorCache(ref.watch(artworkProviderProvider)),
@@ -35,18 +40,26 @@ final class DynamicArtworkColorCache {
   final int capacity;
   final LinkedHashMap<String, Future<Color?>> _colors = LinkedHashMap();
 
-  Future<Color?> colorFor(Track track, {required Color foreground}) {
+  Future<Color?> colorFor(Track track, {required Color foreground}) =>
+      _backgroundFor(track)
+          .then((background) => _accessibleColor(background, foreground));
+
+  Future<Color?> _backgroundFor(Track track) {
     final key = artworkCacheKey(
       artist: track.artist,
       album: track.album,
       uri: track.uri,
     );
-    return _colorFor(key, () => _extract(track, foreground));
+    return _colorFor(key, () => _extract(track));
   }
 
-  Future<Color?> colorForImage(String imagePath, {required Color foreground}) {
+  Future<Color?> colorForImage(String imagePath, {required Color foreground}) =>
+      _backgroundForImage(imagePath)
+          .then((background) => _accessibleColor(background, foreground));
+
+  Future<Color?> _backgroundForImage(String imagePath) {
     final key = 'file:$imagePath';
-    return _colorFor(key, () => _extractFile(imagePath, foreground));
+    return _colorFor(key, () => _extractFile(imagePath));
   }
 
   Future<Color?> _colorFor(String key, Future<Color?> Function() load) {
@@ -63,20 +76,20 @@ final class DynamicArtworkColorCache {
     return result;
   }
 
-  Future<Color?> _extract(Track track, Color foreground) async {
+  Future<Color?> _extract(Track track) async {
     try {
       final path = await _artworkProvider.artworkFor(
         track,
         size: artworkThumbnailBucket(ArtworkUsage.dynamicColor),
       );
       if (path == null) return null;
-      return await _extractFile(path, foreground);
+      return await _extractFile(path);
     } on Object {
       return null;
     }
   }
 
-  Future<Color?> _extractFile(String path, Color foreground) async {
+  Future<Color?> _extractFile(String path) async {
     try {
       final file = File(path);
       if (!await file.exists()) return null;
@@ -84,10 +97,7 @@ final class DynamicArtworkColorCache {
         provider: FileImage(file),
         brightness: Brightness.dark,
       );
-      return darkAccessibleArtworkColor(
-        scheme.primaryContainer,
-        foreground: foreground,
-      );
+      return _darken(scheme.primaryContainer);
     } on Object {
       return null;
     }
@@ -118,11 +128,11 @@ class DynamicArtworkColorBuilder extends ConsumerStatefulWidget {
 
 class _DynamicArtworkColorBuilderState
     extends ConsumerState<DynamicArtworkColorBuilder> {
-  Future<Color?>? _future;
+  late Future<Color?> _future;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  void initState() {
+    super.initState();
     _load();
   }
 
@@ -140,16 +150,26 @@ class _DynamicArtworkColorBuilderState
     final cache = ref.read(dynamicArtworkColorCacheProvider);
     final imagePath = widget.imagePath;
     _future = imagePath != null && imagePath.isNotEmpty
-        ? cache.colorForImage(imagePath, foreground: context.astraColors.text)
+        ? cache._backgroundForImage(imagePath)
         : track == null
         ? Future<Color?>.value()
-        : cache.colorFor(track, foreground: context.astraColors.text);
+        : cache._backgroundFor(track);
   }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Color?>(
     future: _future,
-    builder: (context, snapshot) => widget.builder(context, snapshot.data),
+    builder: (context, snapshot) {
+      final colors = context.astraColors;
+      final background = snapshot.connectionState == ConnectionState.done
+          ? snapshot.data
+          : null;
+      final readable = _accessibleColor(background, colors.text);
+      return widget.builder(
+        context,
+        _accessibleColor(readable, colors.textMuted),
+      );
+    },
   );
 }
 

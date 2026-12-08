@@ -18,7 +18,10 @@ import 'package:astramusic/core/navigation/app_navigation.dart';
 import 'package:astramusic/core/platform/artwork_cache.dart';
 import 'package:astramusic/core/platform/android_system_settings.dart';
 import 'package:astramusic/core/platform/portable_file_picker.dart';
+import 'package:astramusic/core/theme/astra_colors.dart';
+import 'package:astramusic/core/theme/astra_palette_controller.dart';
 import 'package:astramusic/core/theme/astra_theme.dart';
+import 'package:astramusic/main.dart';
 import 'package:astramusic/core/utils/search_normalization.dart';
 import 'package:astramusic/core/widgets/responsive_shell.dart';
 import 'package:astramusic/core/widgets/track_artwork.dart';
@@ -438,6 +441,131 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final size in const [Size(360, 800), Size(1200, 800)]) {
+    testWidgets('edita y recupera la paleta desde Ajustes a ${size.width} dp', (
+      tester,
+    ) async {
+      final directory = Directory.systemTemp.createTempSync('astra-palette-');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final fixture = _Fixture();
+      addTearDown(fixture.dispose);
+      await _setSize(tester, size);
+      final file = File('${directory.path}/astra-palette.json');
+      file.writeAsStringSync('{"background": "#invalido"}');
+
+      Future<void> start() async {
+        await tester.runAsync(() async {
+          await tester.pumpWidget(fixture.app(paletteDirectory: directory));
+          final container = ProviderScope.containerOf(
+            tester.element(find.byType(ResponsiveShell)),
+          );
+          await container.read(astraPaletteProvider.notifier).restore();
+        });
+        await tester.pumpAndSettle();
+      }
+
+      final hex = find.byKey(const Key('appearance-hex'));
+      Color background() =>
+          tester.element(find.byType(ResponsiveShell)).astraColors.voidColor;
+
+      await start();
+      expect(background(), AstraColors.gargantua.voidColor);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ResponsiveShell)),
+      );
+      fixture.player.seedTrack(fixture.repository.tracks);
+      fixture.player.emitPlaying();
+      await tester.pumpAndSettle();
+      final playback = container.read(playerControllerProvider);
+      expect(playback.isPlaying, isTrue);
+      if (size.width < desktopBreakpoint) {
+        await tester.tap(find.text('Biblioteca'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+
+      Future<void> openEditor() async {
+        await tester.runAsync(() => tester.tap(find.text('Apariencia')));
+        await tester.pumpAndSettle();
+      }
+
+      await openEditor();
+      final sliders = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(Slider),
+      );
+      await tester.tap(sliders.last);
+      await tester.pumpAndSettle();
+      expect(background(), isNot(AstraColors.gargantua.voidColor));
+      await tester.enterText(hex, '#FFFFFF');
+      await tester.pumpAndSettle();
+      expect(background(), Colors.white);
+      expect(find.textContaining('Contraste bajo'), findsOneWidget);
+      await tester.enterText(hex, '#XYZ');
+      await tester.pumpAndSettle();
+      expect(find.text('Usa el formato #RRGGBB.'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Guardar'))
+            .onPressed,
+        isNull,
+      );
+      expect(background(), Colors.white);
+      await tester.runAsync(() => tester.tap(find.text('Cancelar')));
+      await tester.pumpAndSettle();
+      expect(background(), AstraColors.gargantua.voidColor);
+
+      await openEditor();
+      await tester.tap(find.text('Fondo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Acento').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(hex, '#2266AA');
+      await tester.pumpAndSettle();
+
+      ThemeData activeTheme() =>
+          Theme.of(tester.element(find.byType(ResponsiveShell)));
+      const accent = Color(0xFF2266AA);
+      expect(activeTheme().colorScheme.primary, accent);
+      expect(activeTheme().extension<AstraColors>()?.accent, accent);
+
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Guardar'));
+        for (var attempt = 0; attempt < 100; attempt++) {
+          if ((await file.readAsString()).contains('#2266AA')) return;
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        fail('La paleta no se guardó');
+      });
+      await tester.pumpAndSettle();
+      expect(hex, findsNothing);
+      expect(find.text('Apariencia'), findsOneWidget);
+      expect(container.read(playerControllerProvider), same(playback));
+
+      await openEditor();
+      await tester.tap(find.text('Restaurar Gargantua'));
+      await tester.pumpAndSettle();
+      expect(activeTheme().colorScheme.primary, AstraColors.gargantua.accent);
+      if (size.width < desktopBreakpoint) {
+        await tester.runAsync(tester.binding.handlePopRoute);
+      } else {
+        await tester.runAsync(
+          () => tester.sendKeyEvent(LogicalKeyboardKey.escape),
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(hex, findsNothing);
+      expect(activeTheme().colorScheme.primary, accent);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await start();
+      expect(activeTheme().colorScheme.primary, accent);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('Ajustes abre los flujos de portabilidad por el camino real', (
     tester,
   ) async {
@@ -575,6 +703,14 @@ void main() {
     _selectDestination(tester, AppDestination.settings);
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('clear-library-button')),
+      150,
+      scrollable: find.descendant(
+        of: find.byType(SettingsDestination),
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.tap(find.byKey(const Key('clear-library-button')));
     await tester.pumpAndSettle();
     expect(
@@ -1750,8 +1886,13 @@ final class _Fixture {
     PlaylistRepository? playlistRepository,
     AudioDownloadService? downloadService,
     AudioDownloadBackend? downloadBackend,
+    Directory? paletteDirectory,
   }) => ProviderScope(
     overrides: [
+      if (paletteDirectory != null)
+        paletteDirectoryProvider.overrideWithValue(
+          () async => paletteDirectory,
+        ),
       if (downloadService != null)
         audioDownloadServiceProvider.overrideWithValue(downloadService),
       if (downloadBackend != null)
@@ -1771,13 +1912,15 @@ final class _Fixture {
       androidSystemSettingsProvider.overrideWithValue(systemSettings),
       portableFilePickerProvider.overrideWithValue(picker),
     ],
-    child: MaterialApp(
-      theme: buildAstraTheme(),
-      darkTheme: buildAstraTheme(),
-      themeMode: ThemeMode.dark,
-      themeAnimationDuration: Duration.zero,
-      home: const ResponsiveShell(),
-    ),
+    child: paletteDirectory != null
+        ? const AstraMusicApp()
+        : MaterialApp(
+            theme: buildAstraTheme(),
+            darkTheme: buildAstraTheme(),
+            themeMode: ThemeMode.dark,
+            themeAnimationDuration: Duration.zero,
+            home: const ResponsiveShell(),
+          ),
   );
 
   Future<void> dispose() async {
@@ -2004,6 +2147,9 @@ final class _FakePlayer implements AudioPlayerService {
     volume = value;
     _volume.add(value);
   }
+
+  void emitPlaying() =>
+      _playback.add(const AudioPlaybackState(AudioPlaybackStatus.playing));
 
   void emitShuffle(bool value) => _shuffle.add(value);
 
