@@ -31,7 +31,7 @@ import 'package:astramusic/features/player/presentation/seek_bar.dart';
 import 'package:astramusic/features/playlists/domain/playlist.dart';
 import 'package:astramusic/features/playlists/presentation/playlist_providers.dart';
 import 'package:astramusic/features/playlists/presentation/playlist_widgets.dart';
-import 'package:astramusic/features/settings/presentation/appearance_editor.dart';
+import 'package:astramusic/features/settings/presentation/appearance_dialog.dart';
 import 'package:astramusic/features/settings/portable_library_section.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide RepeatMode;
@@ -2001,7 +2001,7 @@ class SettingsDestination extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.palette_outlined),
                   title: const Text('Apariencia'),
-                  onTap: () => showAppearanceEditor(context, ref),
+                  onTap: () => showAppearanceDialog(context, ref),
                 ),
                 if (isAndroid && !notificationPermissionGranted)
                   ListTile(

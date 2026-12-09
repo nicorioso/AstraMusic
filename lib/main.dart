@@ -360,7 +360,7 @@ class _AstraMusicAppState extends ConsumerState<AstraMusicApp> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(ref.read(astraPaletteProvider.notifier).restore());
+      if (mounted) unawaited(ref.read(astraThemesProvider.notifier).restore());
     });
   }
 

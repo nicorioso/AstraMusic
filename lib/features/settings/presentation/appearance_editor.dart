@@ -2,26 +2,25 @@ import 'package:astramusic/core/theme/astra_colors.dart';
 import 'package:astramusic/core/theme/astra_palette.dart';
 import 'package:astramusic/core/theme/astra_palette_controller.dart';
 import 'package:astramusic/core/theme/astra_theme.dart';
+import 'package:astramusic/core/theme/astra_theme_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-Future<void> showAppearanceEditor(BuildContext context, WidgetRef ref) async {
-  final controller = ref.read(astraPaletteProvider.notifier);
-  await controller.restore();
-  if (!context.mounted || !controller.begin()) return;
-  try {
-    await showDialog<void>(
-      context: context,
-      builder: (context) => const _AppearanceEditor(),
-    );
-  } finally {
-    controller.discard();
-  }
-}
+Future<bool?> showPaletteEditor(
+  BuildContext context, {
+  AstraThemeEntry? theme,
+  bool editable = false,
+}) => showDialog<bool>(
+  context: context,
+  builder: (context) => _AppearanceEditor(theme: theme, editable: editable),
+);
 
 class _AppearanceEditor extends ConsumerStatefulWidget {
-  const _AppearanceEditor();
+  const _AppearanceEditor({required this.theme, required this.editable});
+
+  final AstraThemeEntry? theme;
+  final bool editable;
 
   @override
   ConsumerState<_AppearanceEditor> createState() => _AppearanceEditorState();
@@ -63,7 +62,7 @@ class _AppearanceEditorState extends ConsumerState<_AppearanceEditor> {
       _invalidRoles.remove(_role);
       _picker = HSLColor.fromColor(color);
       ref
-          .read(astraPaletteProvider.notifier)
+          .read(astraThemesProvider.notifier)
           .preview(_role.apply(colors, color));
     });
   }
@@ -75,21 +74,27 @@ class _AppearanceEditorState extends ConsumerState<_AppearanceEditor> {
       _invalidRoles.remove(_role);
       _hex.text = paletteHex(color);
       ref
-          .read(astraPaletteProvider.notifier)
+          .read(astraThemesProvider.notifier)
           .preview(_role.apply(colors, color));
     });
   }
 
-  Future<void> _save() async {
+  Future<void> _save({required bool copy}) async {
     final navigator = Navigator.of(context);
-    final controller = ref.read(astraPaletteProvider.notifier);
+    final controller = ref.read(astraThemesProvider.notifier);
+    final name = copy ? await askThemeName(context) : null;
+    if (!mounted || (copy && name == null)) return;
     setState(() {
       _saving = true;
       _saveFailed = false;
     });
     try {
-      await controller.save();
-      if (mounted) navigator.pop();
+      if (name == null) {
+        await controller.saveChanges(widget.theme!);
+      } else {
+        await controller.saveNew(name);
+      }
+      if (mounted) navigator.pop(true);
     } on Exception {
       if (mounted) {
         setState(() {
@@ -126,7 +131,11 @@ class _AppearanceEditorState extends ConsumerState<_AppearanceEditor> {
           child: Theme(
             data: editorTheme,
             child: AlertDialog(
-              title: const Text('Apariencia'),
+              title: Text(
+                widget.theme == null
+                    ? 'Crear tema'
+                    : 'Editar paleta · ${widget.theme!.name}',
+              ),
               scrollable: true,
               content: SizedBox(
                 width: 400,
@@ -224,7 +233,7 @@ class _AppearanceEditorState extends ConsumerState<_AppearanceEditor> {
                             _invalidRoles.clear();
                             _syncField(AstraColors.gargantua);
                             ref
-                                .read(astraPaletteProvider.notifier)
+                                .read(astraThemesProvider.notifier)
                                 .preview(AstraColors.gargantua);
                           });
                         },
@@ -234,9 +243,20 @@ class _AppearanceEditorState extends ConsumerState<_AppearanceEditor> {
                   onPressed: _saving ? null : () => Navigator.of(context).pop(),
                   child: const Text('Cancelar'),
                 ),
+                if (widget.editable)
+                  OutlinedButton(
+                    onPressed: _saving || _invalidRoles.isNotEmpty
+                        ? null
+                        : () => _save(copy: false),
+                    child: const Text('Guardar cambios'),
+                  ),
                 FilledButton(
-                  onPressed: _saving || _invalidRoles.isNotEmpty ? null : _save,
-                  child: Text(_saving ? 'Guardando…' : 'Guardar'),
+                  onPressed: _saving || _invalidRoles.isNotEmpty
+                      ? null
+                      : () => _save(copy: true),
+                  child: Text(
+                    _saving ? 'Guardando…' : 'Guardar como nuevo tema',
+                  ),
                 ),
               ],
             ),
@@ -264,6 +284,70 @@ class _AppearanceEditorState extends ConsumerState<_AppearanceEditor> {
           onChanged: _saving ? null : (value) => _pick(update(value), colors),
         ),
       ),
+    ],
+  );
+}
+
+Future<String?> askThemeName(BuildContext context, {AstraThemeEntry? theme}) =>
+    showDialog<String>(
+      context: context,
+      builder: (context) => Theme(
+        data: buildAstraTheme(),
+        child: _ThemeNameDialog(theme: theme),
+      ),
+    );
+
+class _ThemeNameDialog extends ConsumerStatefulWidget {
+  const _ThemeNameDialog({this.theme});
+
+  final AstraThemeEntry? theme;
+
+  @override
+  ConsumerState<_ThemeNameDialog> createState() => _ThemeNameDialogState();
+}
+
+class _ThemeNameDialogState extends ConsumerState<_ThemeNameDialog> {
+  final _form = GlobalKey<FormState>();
+
+  void _submit() {
+    if (_form.currentState!.validate()) _form.currentState!.save();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(
+      widget.theme == null ? 'Nombre del nuevo tema' : 'Renombrar tema',
+    ),
+    scrollable: true,
+    content: Form(
+      key: _form,
+      child: TextFormField(
+        key: const Key('theme-name'),
+        initialValue: widget.theme?.name,
+        autofocus: true,
+        maxLength: 48,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(labelText: 'Nombre'),
+        onFieldSubmitted: (_) => _submit(),
+        validator: (value) {
+          final name = value?.trim() ?? '';
+          if (name.isEmpty) return 'Escribe un nombre.';
+          if (ref
+              .read(astraThemesProvider)
+              .containsName(name, exceptId: widget.theme?.id)) {
+            return 'Ya existe un tema con ese nombre.';
+          }
+          return null;
+        },
+        onSaved: (value) => Navigator.of(context).pop(value!.trim()),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(onPressed: _submit, child: const Text('Guardar nombre')),
     ],
   );
 }

@@ -7,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:astramusic/features/library/domain/smart_playlist_repository.dart';
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:desktop_drop/desktop_drop.dart';
@@ -442,10 +443,10 @@ void main() {
   });
 
   for (final size in const [Size(360, 800), Size(1200, 800)]) {
-    testWidgets('edita y recupera la paleta desde Ajustes a ${size.width} dp', (
+    testWidgets('gestiona temas desde Ajustes a ${size.width} dp', (
       tester,
     ) async {
-      final directory = Directory.systemTemp.createTempSync('astra-palette-');
+      final directory = Directory.systemTemp.createTempSync('astra-themes-');
       addTearDown(() => directory.deleteSync(recursive: true));
       final fixture = _Fixture();
       addTearDown(fixture.dispose);
@@ -453,115 +454,175 @@ void main() {
       final file = File('${directory.path}/astra-palette.json');
       file.writeAsStringSync('{"background": "#invalido"}');
 
+      ProviderContainer container() => ProviderScope.containerOf(
+        tester.element(find.byType(ResponsiveShell)),
+      );
+      ThemeData theme() =>
+          Theme.of(tester.element(find.byType(ResponsiveShell)));
+      Color background() => theme().extension<AstraColors>()!.voidColor;
+      final hex = find.byKey(const Key('appearance-hex'));
+
+      Future<void> tap(String label) async {
+        final target = find.text(label).last;
+        await tester.ensureVisible(target);
+        await tester.runAsync(() => tester.tap(target));
+        await tester.pumpAndSettle();
+      }
+
       Future<void> start() async {
         await tester.runAsync(() async {
           await tester.pumpWidget(fixture.app(paletteDirectory: directory));
-          final container = ProviderScope.containerOf(
-            tester.element(find.byType(ResponsiveShell)),
-          );
-          await container.read(astraPaletteProvider.notifier).restore();
+          await container().read(astraThemesProvider.notifier).restore();
         });
         await tester.pumpAndSettle();
       }
 
-      final hex = find.byKey(const Key('appearance-hex'));
-      Color background() =>
-          tester.element(find.byType(ResponsiveShell)).astraColors.voidColor;
+      Future<void> appearance() async {
+        if (size.width < desktopBreakpoint) await tap('Biblioteca');
+        await tap('Ajustes');
+        await tap('Apariencia');
+        expect(find.text('Temas predefinidos'), findsOneWidget);
+        expect(find.text('Mis temas'), findsOneWidget);
+      }
+
+      Future<void> persist(
+        String button,
+        String activeId,
+        String marker,
+      ) async {
+        final target = find.text(button).last;
+        await tester.ensureVisible(target);
+        await tester.runAsync(() async {
+          await tester.tap(target);
+          for (var attempt = 0; attempt < 100; attempt++) {
+            final contents = await file.readAsString();
+            final data = jsonDecode(contents) as Map;
+            if (data['activeId'] == activeId && contents.contains(marker)) {
+              return;
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+          fail('No se guardó el catálogo esperado tras pulsar $button');
+        });
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> saveAs(String name, String id) async {
+        await tap('Guardar como nuevo tema');
+        await tester.enterText(find.byKey(const Key('theme-name')), name);
+        await persist('Guardar nombre', id, name);
+      }
 
       await start();
       expect(background(), AstraColors.gargantua.voidColor);
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(ResponsiveShell)),
-      );
       fixture.player.seedTrack(fixture.repository.tracks);
       fixture.player.emitPlaying();
       await tester.pumpAndSettle();
-      final playback = container.read(playerControllerProvider);
+      final playback = container().read(playerControllerProvider);
       expect(playback.isPlaying, isTrue);
-      if (size.width < desktopBreakpoint) {
-        await tester.tap(find.text('Biblioteca'));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(find.text('Ajustes'));
-      await tester.pumpAndSettle();
 
-      Future<void> openEditor() async {
-        await tester.runAsync(() => tester.tap(find.text('Apariencia')));
-        await tester.pumpAndSettle();
-      }
+      await appearance();
+      await tap('Órbita');
+      expect(background(), const Color(0xFF0B1220));
+      expect(theme().colorScheme.primary, const Color(0xFF69CBFF));
+      await persist('Aplicar', 'orbita', 'orbita');
+      expect(find.text('Tema activo'), findsOneWidget);
+      await tap('Nebulosa');
+      expect(background(), const Color(0xFF140D1D));
+      await tap('Cancelar');
+      expect(background(), const Color(0xFF0B1220));
 
-      await openEditor();
+      await tap('Aurora');
+      await tap('Editar');
       final sliders = find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(AlertDialog).last,
         matching: find.byType(Slider),
       );
       await tester.tap(sliders.last);
       await tester.pumpAndSettle();
-      expect(background(), isNot(AstraColors.gargantua.voidColor));
+      expect(background(), isNot(const Color(0xFF0B1714)));
       await tester.enterText(hex, '#FFFFFF');
       await tester.pumpAndSettle();
       expect(background(), Colors.white);
-      expect(find.textContaining('Contraste bajo'), findsOneWidget);
+      expect(find.textContaining('Contraste bajo que'), findsOneWidget);
       await tester.enterText(hex, '#XYZ');
       await tester.pumpAndSettle();
       expect(find.text('Usa el formato #RRGGBB.'), findsOneWidget);
       expect(
         tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Guardar'))
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Guardar como nuevo tema'),
+            )
             .onPressed,
         isNull,
       );
       expect(background(), Colors.white);
-      await tester.runAsync(() => tester.tap(find.text('Cancelar')));
-      await tester.pumpAndSettle();
+      await tap('Restaurar Gargantua');
       expect(background(), AstraColors.gargantua.voidColor);
+      await tap('Cancelar');
+      expect(background(), const Color(0xFF0B1714));
+      await tap('Editar');
+      await tester.enterText(hex, '#102235');
+      await tester.pumpAndSettle();
+      await saveAs('Mi azul', 'custom-1');
+      expect(background(), const Color(0xFF102235));
+      await tap('Aurora');
+      expect(background(), const Color(0xFF0B1714));
+      await tap('Cancelar');
 
-      await openEditor();
-      await tester.tap(find.text('Fondo'));
+      await tap('Crear tema');
+      await tester.enterText(hex, '#241020');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Acento').last);
-      await tester.pumpAndSettle();
-      await tester.enterText(hex, '#2266AA');
-      await tester.pumpAndSettle();
-
-      ThemeData activeTheme() =>
-          Theme.of(tester.element(find.byType(ResponsiveShell)));
-      const accent = Color(0xFF2266AA);
-      expect(activeTheme().colorScheme.primary, accent);
-      expect(activeTheme().extension<AstraColors>()?.accent, accent);
-
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Guardar'));
-        for (var attempt = 0; attempt < 100; attempt++) {
-          if ((await file.readAsString()).contains('#2266AA')) return;
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-        fail('La paleta no se guardó');
-      });
-      await tester.pumpAndSettle();
-      expect(hex, findsNothing);
-      expect(find.text('Apariencia'), findsOneWidget);
-      expect(container.read(playerControllerProvider), same(playback));
-
-      await openEditor();
-      await tester.tap(find.text('Restaurar Gargantua'));
-      await tester.pumpAndSettle();
-      expect(activeTheme().colorScheme.primary, AstraColors.gargantua.accent);
-      if (size.width < desktopBreakpoint) {
-        await tester.runAsync(tester.binding.handlePopRoute);
-      } else {
-        await tester.runAsync(
-          () => tester.sendKeyEvent(LogicalKeyboardKey.escape),
-        );
-      }
-      await tester.pumpAndSettle();
-      expect(hex, findsNothing);
-      expect(activeTheme().colorScheme.primary, accent);
+      await saveAs('Mi violeta', 'custom-2');
+      expect(background(), const Color(0xFF241020));
+      expect(container().read(playerControllerProvider), same(playback));
+      await tap('Cerrar');
+      expect(find.byType(SettingsDestination), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       await start();
-      expect(activeTheme().colorScheme.primary, accent);
+      expect(background(), const Color(0xFF241020));
+      await appearance();
+      await tap('Mi azul');
+      await persist('Aplicar', 'custom-1', 'Mi azul');
+      expect(background(), const Color(0xFF102235));
+      await tap('Mi violeta');
+      await persist('Aplicar', 'custom-2', 'Mi violeta');
+      expect(background(), const Color(0xFF241020));
+
+      await tap('Mi azul');
+      await tap('Editar');
+      await tester.enterText(hex, '#10243A');
+      await tester.pumpAndSettle();
+      await persist('Guardar cambios', 'custom-1', '#10243A');
+      expect(background(), const Color(0xFF10243A));
+      await tap('Mi violeta');
+      expect(background(), const Color(0xFF241020));
+      await tap('Cancelar');
+
+      final options = find.byTooltip('Opciones de Mi azul');
+      await tester.ensureVisible(options);
+      await tester.runAsync(() => tester.tap(options));
+      await tester.pumpAndSettle();
+      await tap('Renombrar');
+      await tester.enterText(find.byKey(const Key('theme-name')), 'Mi océano');
+      await persist('Guardar nombre', 'custom-1', 'Mi océano');
+      expect(find.text('Mi océano'), findsOneWidget);
+      final renamedOptions = find.byTooltip('Opciones de Mi océano');
+      await tester.ensureVisible(renamedOptions);
+      await tester.runAsync(() => tester.tap(renamedOptions));
+      await tester.pumpAndSettle();
+      await tap('Eliminar');
+      await tap('Cancelar');
+      expect(find.text('Mi océano'), findsOneWidget);
+      await tester.runAsync(() => tester.tap(renamedOptions));
+      await tester.pumpAndSettle();
+      await tap('Eliminar');
+      await persist('Eliminar tema', 'gargantua', 'Mi violeta');
+      expect(background(), AstraColors.gargantua.voidColor);
+      expect(find.text('Mi océano'), findsNothing);
+      expect(find.text('Mi violeta'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
