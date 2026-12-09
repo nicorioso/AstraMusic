@@ -1,8 +1,24 @@
-# AstraMusic
+# Historial de AstraMusic
+
+## Ciclo de v1.3.0
+
+| Tarea | Cambio y referencia en Git |
+| --- | --- |
+| ASTRA-012 | Fila FIFO y acciones de canción compartidas entre Inicio y playlists (`a7ddd37`, `c442dae`). |
+| ASTRA-013 | Editor de paleta global con vista previa en vivo (`bd6f50a`). |
+| ASTRA-014 | Temas predefinidos, catálogo de temas propios y migración a **Mi paleta** (`336f534`). |
+| ASTRA-015 | Nuevo logo y recursos de marca (`20a5105`). |
+| ASTRA-016 | Preparación de v1.3.0+5 y publicación del APK y del paquete Linux x86-64 (`06468d7`). |
+| ASTRA-017 | README de v1.3.0 con descargas directas y estado de Windows (`71ff30a`). |
+
+La distribución de Windows quedó aplazada. Consulta el [release del 9 de
+diciembre de 2026](https://github.com/nicorioso/AstraMusic/releases/tag/v1.3.0).
+Las secciones siguientes conservan la documentación de las fases iniciales.
+Para las reglas vigentes, consulta [AGENTS.md](../AGENTS.md).
 
 AstraMusic es un reproductor de música local, gratuito y multiplataforma para Android, Linux y Windows. Usa un único código base Flutter y reproduce archivos que ya existen en el dispositivo; no incluye servidor ni streaming.
 
-## Estado actual
+## Fases 3B-2a y 4A.1 (archivo)
 
 - Fase 3B-2a completada: etiquetas de escritorio, reescaneo incremental, búsqueda normalizada y control seguro de cancelación.
 - Fase 4A.1 completada: cola en memoria con aleatorio manual uniforme, errores auxiliares no fatales y auditoría de estabilidad.

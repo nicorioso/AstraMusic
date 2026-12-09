@@ -20,7 +20,7 @@ Su propuesta de valor actual combina:
 - funcionamiento local: el código no implementa cuentas, sincronización en la
   nube, streaming de catálogo ni telemetría remota.
 
-La aplicación tiene la versión `1.2.0+4` en `pubspec.yaml` y usa el identificador
+La aplicación tiene la versión `1.3.0+5` en `pubspec.yaml` y usa el identificador
 `com.nicorioso.astramusic` en Android y Linux.
 
 ## 2. Stack tecnológico
@@ -105,7 +105,7 @@ lib/
 │   ├── diagnostics/                  # métricas locales de rendimiento
 │   ├── navigation/                   # destinos e historial simple
 │   ├── platform/                     # puertos y adaptadores de SO/plugins
-│   ├── theme/                        # Gargantua, contraste y color dinámico
+│   ├── theme/                        # temas globales, contraste y color dinámico
 │   ├── utils/                        # búsqueda y throttling
 │   └── widgets/                      # shell responsive y widgets compartidos
 └── features/
@@ -278,6 +278,26 @@ pantallas permanecen dentro del shell; el reproductor completo es una ruta
   segundos muestra una advertencia recuperable.
 - Cola editable: añadir al final, reproducir a continuación, saltar, eliminar,
   vaciar y reordenar con arrastre.
+
+### Fila manual y acciones compartidas
+
+**Añadir a fila** pasa por `LibraryController.addToRow`, `PlayerController`
+y `AudioHandlerPlayerService` hasta
+[`AstraAudioHandler.addToRow`](lib/features/player/data/astra_audio_handler.dart).
+El handler serializa la inserción y restaura la cola previa si falla al modificar
+las fuentes del motor. [`ManualQueueOrder`](lib/features/player/domain/manual_queue_order.dart)
+inserta las pistas después de la actual y del bloque contiguo de entradas
+pendientes. Ese bloque se consume en orden de llegada (FIFO), incluso al
+alternar el aleatorio. Al agotarse, el motor sigue con el tramo pendiente de la
+cola que se estaba reproduciendo, en su orden de reproducción vigente. Las
+pistas se guardan como parte de la cola; las marcas de pendiente viven en memoria.
+
+[`TrackActionsMenu`](lib/features/playlists/presentation/playlist_widgets.dart)
+comparte el menú individual entre Inicio y los detalles de playlists a través de
+los shells en [`responsive_shell.dart`](lib/core/widgets/responsive_shell.dart).
+Las vistas reutilizan [`TrackSelectionBar`](lib/core/widgets/track_selection_bar.dart)
+para acciones de selección múltiple y delegan en `LibraryController`; el
+detalle de playlist puede sumar acciones propias, como quitar de esa lista.
 
 ### Trayecto de un comando de audio
 
@@ -480,10 +500,9 @@ ni se requiere que los archivos fuente sigan presentes después de importar.
 
 ### Principios
 
-El sistema “Gargantua” toma como referencia una interfaz musical oscura. Usa
-Material 3, solo tema oscuro, tipografía Inter incluida como asset y fallbacks
-CJK del sistema. Los colores viven en `AstraColors`, una `ThemeExtension`; los
-widgets no deben introducir colores fijos.
+La interfaz usa Material 3 oscuro, tipografía Inter incluida como asset y
+fallbacks CJK del sistema. Los widgets toman sus colores de `AstraColors`, una
+`ThemeExtension`. La tabla muestra los valores del tema predeterminado Gargantua.
 
 | Token | Color | Uso principal |
 |---|---:|---|
@@ -501,9 +520,31 @@ widgets no deben introducir colores fijos.
 | `textDisabled` | `#6B5F54` | Estado deshabilitado |
 | `error` | `#E5484D` | Errores y acciones destructivas |
 
-El fondo dinámico extrae color de la carátula, lo oscurece hasta luminosidad
-HSL 0,2 y lo usa solo si alcanza contraste 4,5:1 con el texto. El resultado se
-cachea con capacidad de 48 entradas; si falla, conserva Gargantua.
+### Tema global, persistencia y fondos de carátula
+
+[`main.dart`](lib/main.dart) observa `astraPaletteProvider` y entrega
+`buildAstraTheme` a `MaterialApp`. El provider obtiene la paleta activa o la
+vista previa de `astraThemesProvider`.
+[`AstraThemeCatalog`](lib/core/theme/astra_theme_catalog.dart) reúne los temas
+predefinidos y los personalizados.
+[`appearance_dialog.dart`](lib/features/settings/presentation/appearance_dialog.dart)
+y [`appearance_editor.dart`](lib/features/settings/presentation/appearance_editor.dart)
+gestionan la vista previa, las advertencias de contraste y la edición.
+
+[`AstraPaletteController`](lib/core/theme/astra_palette_controller.dart) restaura
+el catálogo tras el primer frame y guarda en `astra-palette.json` dentro del
+directorio de soporte de la app. El JSON versión 1 guarda `activeId` y los temas
+personalizados con ID, nombre y paleta. La escritura se hace en un temporal y
+luego se renombra. Una paleta válida del formato anterior, sin campo `version`,
+se migra a **Mi paleta** y queda activa. Si no hay una selección válida se usa
+Gargantua. Al cancelar se descarta la vista previa en memoria.
+
+[`DynamicArtworkColorCache`](lib/core/theme/dynamic_artwork_color.dart) conserva
+hasta 48 colores extraídos y limita su luminosidad HSL a 0,2. La comprobación se
+hace con el texto principal y secundario de la paleta vigente, incluida la
+vista previa, y exige un
+contraste de al menos 4,5:1. Si falta una carátula utilizable o el contraste es
+insuficiente, la vista usa el fondo del tema vigente.
 
 ### Responsive y navegación visual
 

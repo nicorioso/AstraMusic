@@ -48,7 +48,6 @@ para instalar AstraMusic y añadirlo al menú de aplicaciones de tu usuario.
 Consulta las [notas de la v1.3.0](https://github.com/nicorioso/AstraMusic/releases/tag/v1.3.0)
 para ver los cambios y los SHA-256 de las descargas, o la
 [guía de publicación](docs/release.md) para compilar desde el código fuente.
-Los binarios oficiales también se anuncian en **[AstraMusic Discord](https://discord.gg/pRpghjs34)**.
 
 ## Funciones principales
 
@@ -56,9 +55,11 @@ Los binarios oficiales también se anuncian en **[AstraMusic Discord](https://di
 - Reproducción en segundo plano y controles multimedia del sistema.
 - Cola de reproducción, modo aleatorio y repetición. **Añadir a fila** intercala
   canciones en el orden en que las agregas y luego continúa la reproducción
-  original. Las acciones de canción se comparten entre Inicio y playlists.
-- Temas predefinidos y paleta global editable desde **Ajustes → Apariencia**.
-  En **Mis temas** puedes guardar y reutilizar tus propias combinaciones.
+  original al agotar la fila. Los menús de canción de Inicio y playlists
+  comparten acciones como añadir a fila, marcar como favorita y añadir a una
+  playlist.
+- **Ajustes → Apariencia** ofrece Gargantua (predeterminado), Órbita, Nebulosa y
+  Aurora. Puedes previsualizarlos y guardar tus propias paletas en **Mis temas**.
 - Búsqueda, favoritos y playlists.
 - Selección múltiple de canciones: pulsación prolongada y toques en Android;
   Ctrl/Cmd y Shift en escritorio para seleccionar y aplicar acciones en lote.
@@ -85,11 +86,12 @@ Consulta la [guía de descargas](docs/guia-descargas-youtube.md).
 ## Estado del proyecto
 
 **v1.3.0 publicada para Android y Linux x86-64.** Incorpora la fila manual
-de reproducción, los temas personalizables y un nuevo logo.
+de reproducción, los temas personalizables y un nuevo logo visible en Ajustes
+y en los iconos de la aplicación. La distribución para Windows está aplazada.
 
 ## Requisitos generales
 
-1. Instalar [Flutter](https://docs.flutter.dev/get-started/install) 3.47.x, que
+1. Instalar [Flutter](https://docs.flutter.dev/install) 3.47.x, que
    incluye Dart 3.13.x.
 2. Agregar el directorio `bin` de Flutter al `PATH`.
 3. Instalar Git y las herramientas correspondientes a la plataforma de destino.
@@ -164,7 +166,9 @@ Inno Setup registra el desinstalador automáticamente.
 .\windows\build-installer.ps1
 ```
 
-El instalador se genera en `build/windows/installer/`.
+El empaquetado de referencia sigue configurado como 1.2.0. Consulta la
+[guía de publicación](docs/release.md#referencia-de-compilación-en-windows) para
+ver el nombre del instalador y su estado.
 Si `ISCC.exe` no está en el `PATH`, pasa su ruta con `-Iscc`. Para compilar
 solo el instalador después de construir Windows, usa
 `ISCC.exe windows/installer.iss`.
@@ -179,10 +183,10 @@ en su pantalla.
 ```bash
 flutter doctor -v
 flutter devices
-flutter run -d <id-del-dispositivo>
+flutter run -d ID_DEL_DISPOSITIVO
 ```
 
-Reemplaza `<id-del-dispositivo>` por el identificador que muestra
+Reemplaza `ID_DEL_DISPOSITIVO` por el identificador que muestra
 `flutter devices`. Al usar AstraMusic, concede los permisos de audio y
 notificaciones que Android solicite. Las canciones se agregan mediante
 **Añadir archivos** o desde **Descargas de YouTube**. El manifiesto incluye

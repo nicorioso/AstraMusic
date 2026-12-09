@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## [1.3.0]
+## [1.3.0] - 2026-12-09
 
 ### Novedades
 
@@ -51,3 +51,5 @@
 
 Nota: la implementación de v1.2.0 no incluye el argumento `--force-ipv4` y el
 tipo `release` no activa explícitamente la minificación.
+
+[1.3.0]: https://github.com/nicorioso/AstraMusic/releases/tag/v1.3.0

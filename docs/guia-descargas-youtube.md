@@ -1,6 +1,6 @@
 # Descargas de audio de YouTube
 
-Estado: incluido en AstraMusic v1.2.0 para Android, Linux y Windows. La aplicación sigue siendo un reproductor de archivos locales: el resultado de cada descarga se incorpora a la biblioteca privada de AstraMusic.
+Las descargas de YouTube se incorporaron en v1.2.0. La versión actual se distribuye para Android y Linux x86-64; el motor de escritorio también admite Windows al compilar desde el código fuente. Cada descarga se incorpora a la biblioteca privada de AstraMusic. Consulta el estado de distribución en el [README](../README.md#descargas-directas).
 
 ## Uso y motores
 
