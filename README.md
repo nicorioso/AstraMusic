@@ -1,6 +1,6 @@
-# AstraMusic v1.2.0
+# AstraMusic v1.3.0
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-v1.2.0-blue)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-v1.3.0-blue)
 ![Plataformas](https://img.shields.io/badge/plataformas-Android%20%7C%20Linux%20%7C%20Windows-green)
 ![Licencia MIT](https://img.shields.io/badge/licencia-MIT-lightgrey)
 
@@ -26,11 +26,11 @@ Capturas de la interfaz de escritorio de AstraMusic.
 | **Reproductor y cola** | **Configuración** |
 | ![Reproductor ampliado con la cola de reproducción](screenshots/vista%20grande%20cancion%20y%20cola.png) | ![Configuración con opciones de biblioteca y respaldo](screenshots/menu%20configuracion.png) |
 
-## Plataformas compatibles
+## Plataformas del proyecto
 
 - Android.
 - Linux.
-- Windows.
+- Windows (distribución aplazada).
 
 AstraMusic está construido con Flutter 3.47.x y Dart 3.13.x.
 
@@ -38,14 +38,14 @@ AstraMusic está construido con Flutter 3.47.x y Dart 3.13.x.
 
 | Plataforma | Versión | Descarga |
 | --- | --- | --- |
-| Android | v1.2.0 | [Descargar APK](https://github.com/nicorioso/AstraMusic/releases/download/v1.2.0/AstraMusic-v1.2.0.apk) |
-| Linux x86-64 | v1.2.0 | [Descargar paquete `.tar.gz`](https://github.com/nicorioso/AstraMusic/releases/download/v1.2.0/AstraMusic-v1.2.0-linux-x64.tar.gz) |
-| Windows | v1.2.0 | Distribución aplazada |
+| Android | v1.3.0 | [Descargar APK](https://github.com/nicorioso/AstraMusic/releases/download/v1.3.0/AstraMusic-v1.3.0.apk) |
+| Linux x86-64 | v1.3.0 | [Descargar paquete `.tar.gz`](https://github.com/nicorioso/AstraMusic/releases/download/v1.3.0/AstraMusic-v1.3.0-linux-x64.tar.gz) |
+| Windows | — | Distribución aplazada |
 
 En Linux, extrae el paquete y ejecuta `./install.sh` desde la carpeta extraída
 para instalar AstraMusic y añadirlo al menú de aplicaciones de tu usuario.
 
-Consulta las [notas de la v1.2.0](https://github.com/nicorioso/AstraMusic/releases/tag/v1.2.0)
+Consulta las [notas de la v1.3.0](https://github.com/nicorioso/AstraMusic/releases/tag/v1.3.0)
 para ver los cambios y los SHA-256 de las descargas, o la
 [guía de publicación](docs/release.md) para compilar desde el código fuente.
 Los binarios oficiales también se anuncian en **[AstraMusic Discord](https://discord.gg/pRpghjs34)**.
@@ -54,7 +54,11 @@ Los binarios oficiales también se anuncian en **[AstraMusic Discord](https://di
 
 - Biblioteca local de canciones.
 - Reproducción en segundo plano y controles multimedia del sistema.
-- Cola de reproducción, modo aleatorio y repetición.
+- Cola de reproducción, modo aleatorio y repetición. **Añadir a fila** intercala
+  canciones en el orden en que las agregas y luego continúa la reproducción
+  original. Las acciones de canción se comparten entre Inicio y playlists.
+- Temas predefinidos y paleta global editable desde **Ajustes → Apariencia**.
+  En **Mis temas** puedes guardar y reutilizar tus propias combinaciones.
 - Búsqueda, favoritos y playlists.
 - Selección múltiple de canciones: pulsación prolongada y toques en Android;
   Ctrl/Cmd y Shift en escritorio para seleccionar y aplicar acciones en lote.
@@ -80,9 +84,8 @@ Consulta la [guía de descargas](docs/guia-descargas-youtube.md).
 
 ## Estado del proyecto
 
-**v1.2.0. Fase 15 (Descargas de YouTube): completada.** Incluye
-importación en Android y escritorio, playlists, mejoras de latencia y soporte
-nativo para paquetes Android `release`.
+**v1.3.0 publicada para Android y Linux x86-64.** Incorpora la fila manual
+de reproducción, los temas personalizables y un nuevo logo.
 
 ## Requisitos generales
 
@@ -161,7 +164,7 @@ Inno Setup registra el desinstalador automáticamente.
 .\windows\build-installer.ps1
 ```
 
-El instalador queda en `build/windows/installer/AstraMusic-Setup-1.2.0.exe`.
+El instalador se genera en `build/windows/installer/`.
 Si `ISCC.exe` no está en el `PATH`, pasa su ruta con `-Iscc`. Para compilar
 solo el instalador después de construir Windows, usa
 `ISCC.exe windows/installer.iss`.
