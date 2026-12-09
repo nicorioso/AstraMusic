@@ -1,5 +1,19 @@
 # Historial de cambios
 
+## [1.3.0]
+
+### Novedades
+
+- **Añadir a fila** reproduce las canciones añadidas manualmente en el orden en que se agregaron (FIFO).
+- Inicio y playlists comparten las acciones de canciones y de selección múltiple.
+- **Ajustes → Apariencia** permite editar la paleta global con vista previa, selector de color y campo hexadecimal. Incluye avisos de contraste.
+- Gargantua, Órbita, Nebulosa y Aurora se pueden previsualizar y aplicar como temas predefinidos.
+- **Mis temas** permite crear, guardar, copiar, editar, renombrar y eliminar temas. La paleta anterior se conserva como tema personalizado.
+
+### Cambios
+
+- Nuevo logo de AstraMusic en la aplicación y en los iconos de Android, Linux y Windows.
+
 ## [1.2.0] - 2026-11-17
 
 ### Added
